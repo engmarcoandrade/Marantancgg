@@ -315,6 +315,11 @@ span.cell-edit{display:inline-block;padding:1px 5px;margin:-1px -5px}
 .parc-info div{background:var(--sup2);border:1px solid var(--bor);border-radius:10px;padding:8px 10px}
 .parc-info span{display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
 .parc-info strong{font-size:15px;font-variant-numeric:tabular-nums}
+.parc-obs{display:block;margin-top:2px;font-size:12.5px;color:var(--mut);white-space:normal;word-break:break-word}
+.parc-obs.vazia{font-style:italic;opacity:.8}
+.parc-obs-btn{background:none;border:0;cursor:pointer;color:var(--acc);font-size:12px;font-weight:700;padding:0 0 0 4px}
+.sigilo-lock{display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 12px;text-align:center;color:var(--mut)}
+.sigilo-lock strong{color:var(--txt);font-size:15px}
 .parc-hist{max-height:200px;overflow-y:auto;border:1px solid var(--bor);border-radius:10px;margin-bottom:14px}
 
 /* ── Formulários ── */
@@ -394,11 +399,12 @@ span.cell-edit{display:inline-block;padding:1px 5px;margin:-1px -5px}
 #blocked-banner button{margin-left:10px;padding:5px 13px;border:none;border-radius:8px;background:var(--sup);color:var(--perigo);font-weight:700}
 
 /* ── Modais ── */
-#setup-wizard,#modal-recorrente,#modal-parcial,#modal-excluir,#modal-enviar{position:fixed;inset:0;background:rgba(10,14,20,.55);backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px;z-index:9990}
+#setup-wizard,#modal-recorrente,#modal-parcial,#modal-excluir,#modal-enviar,#modal-sigilo{position:fixed;inset:0;background:rgba(10,14,20,.55);backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px;z-index:9990}
 #modal-recorrente{z-index:9995}
 #modal-parcial{z-index:9996}
 #modal-excluir{z-index:9995}
-#setup-wizard.hidden,#modal-recorrente.hidden,#modal-parcial.hidden,#modal-excluir.hidden,#modal-enviar.hidden{display:none}
+#setup-wizard.hidden,#modal-recorrente.hidden,#modal-parcial.hidden,#modal-excluir.hidden,#modal-enviar.hidden,#modal-sigilo.hidden{display:none}
+#modal-sigilo{z-index:9998}
 #modal-enviar{z-index:9996}
 #enviar-card{max-width:640px}
 .env-sec{margin:0 0 14px}
@@ -657,7 +663,7 @@ body[data-estilo="grafite"] nav button.tab-link.active{ border-bottom-color:var(
   .fx-acoes .filter-btn { flex: 1; text-align: center; justify-content: center; }
 
   /* Modais no estilo bottom-sheet / toque confortável */
-  #modal-recorrente, #modal-parcial, #modal-excluir, #modal-enviar, #setup-wizard { padding: 10px; align-items: end; }
+  #modal-recorrente, #modal-parcial, #modal-excluir, #modal-enviar, #modal-sigilo, #setup-wizard { padding: 10px; align-items: end; }
   .modal-card, .wizard-card { border-radius: 18px 18px 14px 14px; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); max-width: 100%; }
   .modal-btns .btn { min-height: 46px; font-size: 15px; }
   .parc-info { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -906,6 +912,20 @@ body[data-estilo="grafite"] nav button.tab-link.active{ border-bottom-color:var(
 <!-- MODAL ENVIAR DESPESAS FIXAS (v1.10.0) -->
 <div id="modal-enviar" class="hidden" onclick="if(event.target===this)fecharEnviar()">
     <div class="modal-card" id="enviar-card" style="max-height:calc(92vh / var(--zoom-app,1));overflow-y:auto;"></div>
+</div>
+
+<!-- MODAL SENHA EXTRA (Patrimônio e Dívidas) v1.23.0 -->
+<div id="modal-sigilo" class="hidden" onclick="if(event.target===this)fecharSigilo()">
+    <div class="modal-card" style="max-width:360px;text-align:center;">
+        <h3>🔒 Área reservada</h3>
+        <p id="sigilo-sub" style="margin:4px 0 12px;">Digite a senha extra para abrir <strong id="sigilo-alvo"></strong>.</p>
+        <input type="password" id="sigilo-pass" placeholder="Senha extra" autocomplete="off" style="text-align:center;width:100%;" onkeydown="if(event.key==='Enter')confirmarSigilo()">
+        <div class="login-error" id="sigilo-erro" style="margin-top:8px;">Senha incorreta.</div>
+        <div class="modal-btns" style="margin-top:14px;">
+            <button class="btn btn-ghost" onclick="fecharSigilo()">Cancelar</button>
+            <button class="btn btn-primary" id="sigilo-ok" onclick="confirmarSigilo()">Abrir</button>
+        </div>
+    </div>
 </div>
 
 <!-- MODAL PAGAMENTO / RECEBIMENTO PARCIAL -->
@@ -1213,6 +1233,20 @@ body[data-estilo="grafite"] nav button.tab-link.active{ border-bottom-color:var(
                 </div>
             </div>
             <div class="card flex-col">
+                <h2>🔒 Senha extra · Patrimônio e Dívidas</h2>
+                <p id="sigilo-status" style="font-size:12px;color:var(--text-muted);margin-bottom:10px;"></p>
+                <div class="form-row">
+                    <div class="form-field" id="sig-atual-wrap" style="display:none;"><label>Senha extra atual</label><input type="password" id="sig-atual" placeholder="Senha atual" autocomplete="off"></div>
+                    <div class="form-field"><label>Nova senha extra</label><input type="password" id="sig-nova" placeholder="Mínimo 4 caracteres" autocomplete="off"></div>
+                    <div class="form-field"><label>Repetir nova senha</label><input type="password" id="sig-nova2" placeholder="Repita" autocomplete="off" onkeydown="if(event.key==='Enter')salvarSenhaSigilo()"></div>
+                </div>
+                <div class="form-row" style="margin-top:10px;">
+                    <button class="btn btn-primary" onclick="salvarSenhaSigilo()">Salvar senha extra</button>
+                    <button class="btn btn-danger" id="sig-remover" style="display:none;" onclick="removerSenhaSigilo()">Remover senha extra</button>
+                </div>
+                <p style="font-size:11.5px;color:var(--text-muted);margin-top:10px;">Pede esta senha ao abrir Patrimônio e Dívidas (e o bloco Patrimônio do Dashboard). É uma trava de privacidade do aplicativo; não criptografa os dados guardados no Google Sheets.</p>
+            </div>
+            <div class="card flex-col">
                 <h2>Meta de Gastos Diários</h2>
                 <div class="form-row">
                     <div class="form-field"><label>Valor diário (R$)</label><input type="number" id="daily-rate" value="400" step="0.01" onchange="saveDailyRate()"></div>
@@ -1303,6 +1337,8 @@ const TABS = [
 //   1.3.0 (07/11/2026) Aba Missão retirada (vive no app próprio); dados dela preservados no Sheets
 //   1.22.0 (30/11/2026) Patrimônio com suporte a Previsões: botão de 1 clique para alternar Realizado/Previsão, destaque visual diferenciado e somatórios separados (previsões exibidas de forma discreta abaixo dos valores realizados)
 //   1.21.1 (27/11/2026) Atualização da constante SCRIPT_URL fixa com o endereço atual do Apps Script
+//   1.23.1 (03/12/2026) Varredura geral: exportar para Excel (leva Dívidas e Patrimônio) agora também pede a senha extra quando ela está ativa
+//   1.23.0 (03/12/2026) Senha extra para Patrimônio e Dívidas (cadastro/troca/remoção em Config.; tranca ao sair da aba) e campo de Observação nos pagamentos/recebimentos parciais (com edição depois)
 //   1.21.0 (27/11/2026) Edição direta na célula (inline): clique em Descrição, Vencimento ou Total para editar sem subir ao formulário (com suporte a recorrentes); clique em Pago/A Pagar abre parcial; edição inline também em Fixos e Patrimônio
 //   1.20.0 (27/11/2026) Zero localStorage (tudo sincronizado no Google Sheets: meta diária, senha, tema, estilo, letra, ordem do Dashboard e abas); contador de parcelas (3/12 e última); ordenação por vencimento nas tabelas; histórico mensal salvo ao encerrar o mês com gráfico no Dashboard; grade de 5 colunas no topo e correção do modo privado nos gráficos
 //   1.19.1 (27/11/2026) Gastos Diários integrados às Despesas no Dashboard: card unificado (com dias restantes e meta diária), fatia no gráfico de rosca, tendência de 6 meses e fluxo em aberto
@@ -1334,8 +1370,8 @@ const TABS = [
 //   1.5.0 (20/11/2026) Aparência: 4 estilos visuais (Padrão, Planilha, Windows, Grafite) — Config. ou botão 🎨
 //   1.4.0 (20/11/2026) Mês único de trabalho: sem setas de mês; o mês fica salvo no Sheets e só muda ao "Encerrar o mês"
 // ══════════════════════════════════════════════════════
-const APP_VERSAO = '1.22.0';
-const APP_VERSAO_DATA = '30/11/2026';
+const APP_VERSAO = '1.23.1';
+const APP_VERSAO_DATA = '03/12/2026';
 document.querySelectorAll('[data-versao]').forEach(el => {
     el.textContent = el.dataset.versao === 'longa'
         ? `Controle Financeiro · versão ${APP_VERSAO} · ${APP_VERSAO_DATA}`
@@ -1374,6 +1410,8 @@ function agendarSalvarConfig(patch){
 function aplicarConfigDoSheets(){
     const cfg = cfgGet() || {};
     appPassword  = cfg.password ? String(cfg.password) : '123';
+    sigiloCfg    = (cfg.senhaSigilo && cfg.senhaSigilo.hash && cfg.senhaSigilo.salt) ? { hash:String(cfg.senhaSigilo.hash), salt:String(cfg.senhaSigilo.salt) } : null;
+    if (!sigiloCfg) sigiloOk = false;
     appDailyRate = Number(cfg.dailyRate) > 0 ? Number(cfg.dailyRate) : 400;
     appFonte     = FONTE_NIVEIS.includes(Number(cfg.fonte)) ? Number(cfg.fonte) : 100;
     appEstilo    = ESTILOS.some(x => x.id === cfg.estilo) ? cfg.estilo : 'padrao';
@@ -1389,6 +1427,7 @@ function aplicarConfigDoSheets(){
     applyTabVisibility();
     aplicarMesTrabalho();
     aplicarPrivado();
+    renderSigiloStatus();
 }
 const $ = id  => document.getElementById(id);
 
@@ -1955,7 +1994,7 @@ async function checkLogin() {
 }
 let _esc = 0;
 document.addEventListener('keydown', e => {
-    if(e.key==='Escape'){const n=Date.now();if(n-_esc<400)$('login-screen').classList.remove('hidden');_esc=n;}
+    if(e.key==='Escape'){const n=Date.now();if(n-_esc<400){$('login-screen').classList.remove('hidden');travarSigilo();}_esc=n;}
 });
 async function changePassword() {
     const v = $('new-pass').value.trim();
@@ -1971,6 +2010,117 @@ async function changePassword() {
         $('new-pass').value = '';
         toast('Senha alterada e salva no Sheets.','success');
     }
+}
+
+// ══════════════════════════════════════════════════════
+//  SENHA EXTRA — PATRIMÔNIO E DÍVIDAS  (v1.23.0)
+//  Fica no registro 'config' do Sheets: senhaSigilo = { salt, hash } (SHA-256 de salt+senha;
+//  a senha em si nunca é gravada). Sem senha cadastrada, as abas abrem normalmente.
+//  O desbloqueio vale enquanto você está em Patrimônio/Dívidas; ao sair para outra aba,
+//  ao ocultar a janela ou ao bloquear o app (Esc Esc), tranca de novo.
+// ══════════════════════════════════════════════════════
+const SIGILO_TABS = ['Dividas','Patrimonio'];
+let sigiloCfg = null;       // { salt, hash } ou null
+let sigiloOk = false;
+let sigiloAlvo = null;      // aba que será aberta após a senha (ou {dash:true})
+let sigiloTent = 0, sigiloBloqAte = 0;
+const sigiloAtivo   = () => !!sigiloCfg;
+const sigiloBloqueado = () => sigiloAtivo() && !sigiloOk;
+async function sigiloHash(senha, salt){
+    if (!(window.crypto && crypto.subtle)) throw new Error('sem-crypto');
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + '|' + senha));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+function sigiloSalt(){
+    const a = new Uint8Array(16); crypto.getRandomValues(a);
+    return Array.from(a).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+async function sigiloConfere(senha){
+    if (!sigiloCfg) return true;
+    try { return (await sigiloHash(senha, sigiloCfg.salt)) === sigiloCfg.hash; } catch(e){ return false; }
+}
+const NOME_ABA = { Dividas:'Dívidas', Patrimonio:'Patrimônio' };
+function pedirSigilo(alvo){
+    sigiloAlvo = alvo;
+    $('sigilo-alvo').textContent = alvo === 'dash' ? 'o Patrimônio do Dashboard' : alvo === 'excel' ? 'a exportação para Excel (inclui Dívidas e Patrimônio)' : (NOME_ABA[alvo] || alvo);
+    $('sigilo-pass').value = '';
+    $('sigilo-erro').style.display = 'none';
+    $('modal-sigilo').classList.remove('hidden');
+    setTimeout(() => $('sigilo-pass')?.focus(), 50);
+}
+function fecharSigilo(){
+    sigiloAlvo = null;
+    $('modal-sigilo').classList.add('hidden');
+    $('sigilo-pass').value = '';
+}
+async function confirmarSigilo(){
+    if (!sigiloAlvo) return;
+    const agora = Date.now();
+    const erro = $('sigilo-erro');
+    if (agora < sigiloBloqAte) {
+        erro.textContent = `Muitas tentativas. Aguarde ${Math.ceil((sigiloBloqAte-agora)/1000)}s.`;
+        erro.style.display = 'block'; return;
+    }
+    const ok = await sigiloConfere($('sigilo-pass').value);
+    if (!ok) {
+        sigiloTent++;
+        if (sigiloTent >= 5) { sigiloTent = 0; sigiloBloqAte = Date.now() + 30000; erro.textContent = 'Muitas tentativas. Aguarde 30s.'; }
+        else erro.textContent = 'Senha incorreta.';
+        erro.style.display = 'block';
+        $('sigilo-pass').value = ''; $('sigilo-pass').focus();
+        return;
+    }
+    sigiloTent = 0; sigiloOk = true;
+    const alvo = sigiloAlvo;
+    fecharSigilo();
+    if (alvo === 'dash') updateView();
+    else if (alvo === 'excel') exportExcel();
+    else openTab(null, alvo);
+}
+function travarSigilo(){
+    if (!sigiloOk) return;
+    sigiloOk = false;
+    if (SIGILO_TABS.includes(activeTabName)) openTab(null, 'Dashboard');
+    else if (typeof updateView === 'function' && dataLoaded) updateView();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) travarSigilo(); });
+
+function renderSigiloStatus(){
+    const st = $('sigilo-status'); if (!st) return;
+    const tem = sigiloAtivo();
+    st.textContent = tem ? 'Senha extra ATIVA: Patrimônio e Dívidas pedem a senha ao abrir. Para trocar ou remover, informe a senha atual.' : 'Nenhuma senha extra cadastrada: Patrimônio e Dívidas abrem direto.';
+    const aw = $('sig-atual-wrap'); if (aw) aw.style.display = tem ? '' : 'none';
+    const rm = $('sig-remover'); if (rm) rm.style.display = tem ? '' : 'none';
+}
+async function salvarSenhaSigilo(){
+    if (!dataLoaded) return toast('Aguarde os dados do Sheets carregarem.', 'error');
+    const atual = $('sig-atual').value, nova = $('sig-nova').value, nova2 = $('sig-nova2').value;
+    if (sigiloAtivo() && !(await sigiloConfere(atual))) return toast('Senha extra atual incorreta.', 'error');
+    if (nova.length < 4) return toast('A nova senha precisa ter pelo menos 4 caracteres.', 'error');
+    if (nova !== nova2) return toast('As duas senhas novas não são iguais.', 'error');
+    if (!(window.crypto && crypto.subtle)) return toast('Este navegador/endereço não permite gerar a senha com segurança (use o endereço https do GitHub Pages).', 'error', 7000);
+    const salt = sigiloSalt(), hash = await sigiloHash(nova, salt);
+    const ok = await commit(d => {
+        let cfg = d.find(i => i.type === 'config');
+        if (!cfg) { cfg = { id:'config', type:'config' }; d.push(cfg); }
+        cfg.senhaSigilo = { salt, hash };
+    });
+    if (!ok) return;
+    sigiloCfg = { salt, hash }; sigiloOk = true;
+    ['sig-atual','sig-nova','sig-nova2'].forEach(i => $(i).value = '');
+    renderSigiloStatus();
+    toast('Senha extra salva no Sheets.', 'success');
+}
+async function removerSenhaSigilo(){
+    if (!sigiloAtivo()) return;
+    if (!(await sigiloConfere($('sig-atual').value))) return toast('Informe a senha extra atual para remover.', 'error');
+    if (!confirm('Remover a senha extra? Patrimônio e Dívidas voltam a abrir sem pedir senha.')) return;
+    const ok = await commit(d => { const cfg = d.find(i => i.type === 'config'); if (cfg) delete cfg.senhaSigilo; });
+    if (!ok) return;
+    sigiloCfg = null; sigiloOk = false;
+    ['sig-atual','sig-nova','sig-nova2'].forEach(i => $(i).value = '');
+    renderSigiloStatus();
+    toast('Senha extra removida.', 'success');
 }
 
 // ══════════════════════════════════════════════════════
@@ -2518,8 +2668,10 @@ function renderParcial(){
             <div><span>Saldo</span><strong>${fmt(saldo)}</strong></div>
         </div>
         ${lista.length ? `<div class="parc-hist"><table>
-            <thead><tr><th>Data</th><th class="num-cell">Valor</th><th style="width:40px;"></th></tr></thead><tbody>
-            ${lista.map(pc => `<tr><td>${dataBR(pc.data)}</td><td class="num-cell"><strong>${fmt(pc.valor)}</strong></td>
+            <thead><tr><th>Data</th><th>Observação</th><th class="num-cell">Valor</th><th style="width:40px;"></th></tr></thead><tbody>
+            ${lista.map(pc => `<tr><td>${dataBR(pc.data)}</td>
+                <td>${pc.obs ? `<span class="parc-obs" style="margin:0;color:var(--txt);">${escH(pc.obs)}</span>` : `<span class="parc-obs vazia" style="margin:0;">sem observação</span>`}<button class="parc-obs-btn" onclick="editarObsParcial('${pc.id}')" title="${pc.obs ? 'Editar' : 'Adicionar'} observação">✎ ${pc.obs ? 'editar' : 'anotar'}</button></td>
+                <td class="num-cell"><strong>${fmt(pc.valor)}</strong></td>
                 <td><button class="btn btn-danger btn-sm" onclick="removerParcial('${pc.id}')" title="Excluir este parcial">×</button></td></tr>`).join('')}
             </tbody></table></div>` : `<p class="mis-note" style="margin:0 0 14px;">Nenhum ${inc ? 'recebimento' : 'pagamento'} parcial registrado${refMes ? ' neste mês' : ''}.</p>`}
         ${saldo > 0 ? `
@@ -2527,6 +2679,10 @@ function renderParcial(){
             <div class="form-field"><label>Valor ${inc ? 'recebido' : 'pago'} (R$)</label>
                 <input id="parc-valor" inputmode="decimal" placeholder="0,00" onkeydown="if(event.key==='Enter')registrarParcial()"></div>
             <div class="form-field" style="max-width:170px;"><label>Data</label><input type="date" id="parc-data" value="${hojeISO()}"></div>
+        </div>
+        <div class="form-row" style="margin-top:10px;">
+            <div class="form-field"><label>Observação · do que foi ${inc ? 'este recebimento' : 'este pagamento'}?</label>
+                <input id="parc-obs" maxlength="200" placeholder="${inc ? 'Ex.: adiantamento do cliente, parte do aluguel' : 'Ex.: mercado, parte da parcela do carro'}" autocomplete="off" onkeydown="if(event.key==='Enter')registrarParcial()"></div>
         </div>
         <div class="form-row" style="margin-top:10px;justify-content:flex-end;">
             <button class="btn btn-ghost" onclick="$('parc-valor').value='${fmtN(saldo)}';$('parc-valor').focus();" title="Preenche com o saldo inteiro">Usar o saldo (${fmt(saldo)})</button>
@@ -2545,6 +2701,7 @@ async function registrarParcial(){
     const valorBruto = parseBR($('parc-valor').value);
     const valor = isNaN(valorBruto) ? NaN : r2(valorBruto);
     const data = $('parc-data').value;
+    const obs = ($('parc-obs')?.value || '').trim().slice(0, 200);
     if (isNaN(valor) || valor <= 0) return toast('Informe um valor maior que zero.', 'error');
     if (dataI(data) == null) return toast('Informe a data.', 'error');
     if (estaQuitado(item, mk)) return toast('Este lançamento já está quitado.', 'error');
@@ -2558,7 +2715,7 @@ async function registrarParcial(){
         if (!i.partials) i.partials = {};
         const k = parcKey(i, mk);
         if (!Array.isArray(i.partials[k])) i.partials[k] = [];
-        i.partials[k].push({ id: 'pc_' + Date.now(), valor, data });
+        i.partials[k].push(obs ? { id: 'pc_' + Date.now(), valor, data, obs } : { id: 'pc_' + Date.now(), valor, data });
         if (r2(parcSoma(i, mk)) >= r2(i.value)) quitarItem(i, mk);
     });
     parcSalvando = false;
@@ -2570,6 +2727,22 @@ async function registrarParcial(){
         toast(`${inc ? 'Recebimento' : 'Pagamento'} parcial de ${fmt(valor)} registrado. Saldo: ${fmt(r2(saldo - valor))}.`, 'success', 6000);
         renderParcial();
     }
+}
+async function editarObsParcial(pid){
+    if (!parcCtx) return;
+    const { id, mk } = parcCtx;
+    const item = financialData.find(x => x.id === id); if (!item) return;
+    const pc = parcList(item, mk).find(z => z.id === pid); if (!pc) return;
+    const novo = prompt(`Observação do parcial de ${fmt(pc.valor)} em ${dataBR(pc.data)}:`, pc.obs || '');
+    if (novo === null) return;
+    const txt = novo.trim().slice(0, 200);
+    const ok = await commit(d => {
+        const i = d.find(x => x.id === id); if (!i || !i.partials) return;
+        const p = (i.partials[parcKey(i, mk)] || []).find(z => z.id === pid); if (!p) return;
+        if (txt) p.obs = txt; else delete p.obs;
+    });
+    if (ok) toast(txt ? 'Observação salva.' : 'Observação removida.', 'success');
+    renderParcial();
 }
 async function removerParcial(pid){
     if (!parcCtx) return;
@@ -3841,6 +4014,8 @@ function renderDashAnalytics({ metrics, monthData, totalBank, dr, dl, prev, sald
                     <div class="radar-val">${fmt(it.value)}</div>
                 </div>`;
             }).join('')}</div>`;
+    } else if (sigiloBloqueado()) {
+        radarBody = `<div class="sigilo-lock"><div style="font-size:28px;">🔒</div><strong>Patrimônio reservado</strong><span>Digite a senha extra para ver os valores.</span><button type="button" class="btn btn-primary" onclick="pedirSigilo('dash')">Desbloquear</button></div>`;
     } else {
         const patsAll = financialData.filter(i => i.type === 'patrimonio');
         const pats = patsAll.filter(i => !i.previsao);
@@ -4041,6 +4216,12 @@ function fabAcao(){
 }
 
 function openTab(e, name) {
+    if (SIGILO_TABS.includes(name)) {
+        if (sigiloBloqueado()) { toggleMoreSheet(false); pedirSigilo(name); return; }
+    } else if (sigiloOk) {
+        sigiloOk = false;                    // saiu da área reservada: tranca de novo
+        if (typeof updateView === 'function' && dataLoaded) setTimeout(updateView, 0);
+    }
     activeTabName = name;
     document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
     document.querySelectorAll('.tab-link, #mobile-nav button, #mobile-more-sheet .more-item').forEach(t=>t.classList.remove('active'));
@@ -4307,6 +4488,7 @@ async function forceSave() {
 }
 
 function exportExcel() {
+    if (sigiloBloqueado()) { pedirSigilo('excel'); return; }   // a planilha leva Dívidas e Patrimônio
     if (!financialData.length) return toast('Nenhum dado para exportar.', 'error');
 
     const wb = XLSX.utils.book_new();
@@ -4347,7 +4529,7 @@ function exportExcel() {
                     ? (i.paid ? 'Pago' : 'Em aberto')
                     : ((i.paidMonths || []).map(mk => { const [y,m]=mk.split('-').map(Number); return `${meses[m]}/${y}`; }).join(', ') || '—'),
                 Object.keys(i.partials || {}).map(k => (i.partials[k] || []).map(pc =>
-                    `${k === 'global' ? '' : mkLabel(k) + ': '}R$ ${Number(pc.valor).toLocaleString('pt-BR',{minimumFractionDigits:2})} em ${String(pc.data).split('-').reverse().join('/')}`
+                    `${k === 'global' ? '' : mkLabel(k) + ': '}R$ ${Number(pc.valor).toLocaleString('pt-BR',{minimumFractionDigits:2})} em ${String(pc.data).split('-').reverse().join('/')}${pc.obs ? ' (' + pc.obs + ')' : ''}`
                 ).join('; ')).filter(Boolean).join('; ') || '—'
             ]));
         }
