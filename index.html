@@ -280,6 +280,9 @@ tbody tr:hover td{background:var(--hov)}
 .row-starred td{background:var(--acc-soft);font-weight:600}
 .row-starred td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
 .row-starred:hover td{background:var(--acc-soft)}
+.fixa-tag{display:inline-block;margin-left:6px;padding:0 6px;border:1.5px solid currentColor;border-radius:4px;font-size:10.5px;font-weight:800;letter-spacing:.04em;line-height:16px;vertical-align:middle;color:var(--acc)}
+.btn-fixa{background:transparent;border:1.5px dashed var(--bor);color:var(--txt);font-size:13px}
+.btn-fixa.ligada{border-style:solid;border-color:var(--acc);background:var(--acc);color:#fff}
 .star-btn{background:none;border:none;cursor:pointer;font-size:15px;color:var(--bor);padding:0 3px;line-height:1;transition:color .15s,transform .15s}
 .star-btn:hover{color:var(--acc);transform:scale(1.15)}
 .star-btn.active{color:var(--acc)}
@@ -1337,6 +1340,7 @@ const TABS = [
 //   1.3.0 (07/11/2026) Aba Missão retirada (vive no app próprio); dados dela preservados no Sheets
 //   1.22.0 (30/11/2026) Patrimônio com suporte a Previsões: botão de 1 clique para alternar Realizado/Previsão, destaque visual diferenciado e somatórios separados (previsões exibidas de forma discreta abaixo dos valores realizados)
 //   1.21.1 (27/11/2026) Atualização da constante SCRIPT_URL fixa com o endereço atual do Apps Script
+//   1.24.0 (12/12/2026) Botão 📌 "Tornar fixa" nas linhas de Despesas e Receitas: cria a despesa/receita fixa a partir da linha, liga as duas (mesmo vínculo do Enviar) e torna a linha recorrente; selo FIXA na linha; clicar de novo deixa de ser fixa
 //   1.23.1 (03/12/2026) Varredura geral: exportar para Excel (leva Dívidas e Patrimônio) agora também pede a senha extra quando ela está ativa
 //   1.23.0 (03/12/2026) Senha extra para Patrimônio e Dívidas (cadastro/troca/remoção em Config.; tranca ao sair da aba) e campo de Observação nos pagamentos/recebimentos parciais (com edição depois)
 //   1.21.0 (27/11/2026) Edição direta na célula (inline): clique em Descrição, Vencimento ou Total para editar sem subir ao formulário (com suporte a recorrentes); clique em Pago/A Pagar abre parcial; edição inline também em Fixos e Patrimônio
@@ -1370,8 +1374,8 @@ const TABS = [
 //   1.5.0 (20/11/2026) Aparência: 4 estilos visuais (Padrão, Planilha, Windows, Grafite) — Config. ou botão 🎨
 //   1.4.0 (20/11/2026) Mês único de trabalho: sem setas de mês; o mês fica salvo no Sheets e só muda ao "Encerrar o mês"
 // ══════════════════════════════════════════════════════
-const APP_VERSAO = '1.23.1';
-const APP_VERSAO_DATA = '03/12/2026';
+const APP_VERSAO = '1.24.0';
+const APP_VERSAO_DATA = '12/12/2026';
 document.querySelectorAll('[data-versao]').forEach(el => {
     el.textContent = el.dataset.versao === 'longa'
         ? `Controle Financeiro · versão ${APP_VERSAO} · ${APP_VERSAO_DATA}`
@@ -1585,12 +1589,18 @@ function itemRow(item, cc, mk, tipo){
     const temParc  = PARC_TYPES.includes(item.type) && (!item.paid || parcList(item, mk).length > 0);
     const parcClick = temParc ? ` class="num-cell col-pago cell-edit" onclick="abrirParcial('${item.id}','${mk}')" title="Clique para registrar ${inc?'recebimento':'pagamento'} parcial"` : ` class="num-cell col-pago"`;
     const openClick = temParc ? ` class="num-cell col-aberto cell-edit" onclick="abrirParcial('${item.id}','${mk}')" title="Clique para registrar ${inc?'recebimento':'pagamento'} parcial"` : ` class="num-cell col-aberto"`;
+    const podeFixa = ['despesa','receita'].includes(tipo) && ['despesa','receita'].includes(item.type);
+    const fixaLig  = podeFixa ? fixaDaLinha(item) : null;
+    const fixaTag  = fixaLig ? `<span class="fixa-tag" title="Ligada à ${inc?'receita':'despesa'} fixa “${escH(fixaLig.description)}” (aba Fixos)">FIXA</span>` : '';
+    const fixaBtn  = !podeFixa ? '' : fixaLig
+        ? `<button class="btn btn-sm btn-fixa ligada" onclick="tornarFixa('${item.id}')" title="É ${inc?'receita':'despesa'} fixa. Clique para deixar de ser fixa">📌</button>`
+        : `<button class="btn btn-sm btn-fixa" onclick="tornarFixa('${item.id}')" title="Tornar ${inc?'receita':'despesa'} fixa">📌</button>`;
     return `<tr class="${rowClass}">
         <td class="col-chk"><input type="checkbox" ${item.paid?'checked':''} onchange="togglePaid('${item.id}','${mk}')"></td>
         <td class="col-desc">
             <span class="status-mark ${mark[0]}" title="${mark[2]}">${mark[1]}</span>
             <button class="star-btn ${item.starred?'active':''}" onclick="toggleStar('${item.id}')" title="${item.starred?'Remover destaque':'Destacar'}">◈</button>
-            <span class="cell-edit" onclick="editInline(this,'${item.id}','desc','${mk}')" title="Clique para editar a descrição">${escH(item.description)}</span>${parcelaBadge(item, mk)}${parcial?`<span class="parcial-tag" title="Já ${inc?'recebido':'pago'}: ${fmt(item.parc)}">parcial ${pct}%</span>`:''}
+            <span class="cell-edit" onclick="editInline(this,'${item.id}','desc','${mk}')" title="Clique para editar a descrição">${escH(item.description)}</span>${fixaTag}${parcelaBadge(item, mk)}${parcial?`<span class="parcial-tag" title="Já ${inc?'recebido':'pago'}: ${fmt(item.parc)}">parcial ${pct}%</span>`:''}
         </td>
         <td class="col-venc cell-edit" style="white-space:nowrap;" data-label="Venc." onclick="editInline(this,'${item.id}','venc','${mk}')" title="Clique para editar o vencimento">${fmtVenc(venc)}</td>
         <td class="num-cell col-tot cell-edit" data-label="Total" onclick="editInline(this,'${item.id}','val','${mk}')" title="Clique para editar o valor">${fmt(item.value)}</td>
@@ -1598,6 +1608,7 @@ function itemRow(item, cc, mk, tipo){
         <td${openClick} data-label="${inc?'A Receber':'A Pagar'}">${fmt(item.vOpen)}</td>
         <td class="col-acoes"><div style="display:flex;gap:4px;">
             ${temParc?`<button class="btn btn-warning btn-sm" onclick="abrirParcial('${item.id}','${mk}')" title="${inc?'Receber parte':'Pagar parte'} / histórico de parciais">½</button>`:''}
+            ${fixaBtn}
             <button class="btn btn-warning btn-sm" onclick="editEntry('${item.id}','${tipo}')" title="Editar">✎</button>
             <button class="btn btn-danger btn-sm"  onclick="deleteEntry('${item.id}')" title="Excluir">×</button>
         </div></td></tr>`;
@@ -3166,6 +3177,80 @@ async function excluirPatrimonio(id){
 let envPlano = null;
 const ateMk = (d, mk) => !d.endMonthKey || mkIdx(d.endMonthKey) >= mkIdx(mk);
 // "Linha" do lançamento ligado que vale neste mês em diante
+// ══════════════════════════════════════════════════════
+//  TORNAR FIXA  (v1.24.0) — caminho Despesas/Receitas → Fixos
+//  Cria a despesa/receita fixa a partir da linha e grava o mesmo vínculo (fixaId)
+//  que o "Enviar" usa; assim os dois caminhos não duplicam nada.
+// ══════════════════════════════════════════════════════
+const FX_DA_LINHA = { despesa:'fixa', receita:'fixar' };
+function fixaDaLinha(item){
+    const k = FX_DA_LINHA[item.type]; if (!k || !item.fixaId) return null;
+    return financialData.find(f => f.id === item.fixaId && f.type === FX[k].tipo) || null;
+}
+let tornandoFixa = false;
+async function tornarFixa(id){
+    if (tornandoFixa) return;
+    if (!dataLoaded) return toast('Aguarde os dados do Sheets carregarem.', 'error');
+    const item = financialData.find(x => x.id === id); if (!item) return;
+    const k = FX_DA_LINHA[item.type]; if (!k) return;
+    const cfg = FX[k], umNome = cfg.umNome;
+    const ligada = fixaDaLinha(item);
+
+    // Já é fixa → deixar de ser fixa (remove a fixa da aba Fixos; a linha continua como está)
+    if (ligada) {
+        const outras = financialData.filter(d => d.fixaId === ligada.id && d.id !== item.id && cfg.alvos.includes(d.type)).length;
+        if (!confirm(`"${item.description}" deixa de ser ${umNome}?\n\n`
+            + `• A ${umNome} "${ligada.description}" (${fmt(ligada.value)}) sai da aba Fixos.\n`
+            + `• Esta linha continua na aba ${cfg.aba}, ${item.recurring ? 'recorrente como hoje' : 'como está'}${outras ? ` (e ${outras} ${outras===1?'registro ligado':'registros ligados'} a ela também)` : ''}.\n\n`
+            + `Se quiser que ela pare de se repetir, edite ou exclua a linha depois.`)) return;
+        tornandoFixa = true;
+        const ok = await commit(d => {
+            const n = d.findIndex(x => x.id === ligada.id && x.type === cfg.tipo); if (n >= 0) d.splice(n, 1);
+            d.forEach(x => { if (x.fixaId === ligada.id) delete x.fixaId; });
+        });
+        tornandoFixa = false;
+        if (ok) toast(`Deixou de ser ${umNome}. A linha continua em ${cfg.aba}.`, 'success');
+        return;
+    }
+
+    // Parcela com fim definido: fixo normalmente não tem data para acabar
+    const pi = parcelaInfo(item, mkDe(currentDate));
+    if (item.recurring && item.endMonthKey) {
+        if (!confirm(`"${item.description}" tem fim definido${pi ? ` (parcela ${pi.atual} de ${pi.total})` : ''}: termina em ${nomeMes(item.endMonthKey)}.\n\n`
+            + `${umNome[0].toUpperCase() + umNome.slice(1)} costuma ser algo sem data para acabar. Tornar fixa mesmo assim?\n\n`
+            + `A linha continua terminando em ${nomeMes(item.endMonthKey)}. Quando as parcelas acabarem, remova a fixa na aba Fixos (senão o "Enviar" volta a criá-la).`)) return;
+    }
+
+    // Já existe uma fixa com o mesmo nome e sem linha ligada? Liga a ela em vez de duplicar
+    const key = normDesc(item.description);
+    const mesmaNome = financialData.find(f => f.type === cfg.tipo && normDesc(f.description) === key);
+    let usarExistente = null;
+    if (mesmaNome) {
+        if (!confirm(`Já existe a ${umNome} "${mesmaNome.description}" (${fmt(mesmaNome.value)}) na aba Fixos.\n\n`
+            + `OK: ligar esta linha a ela (não cria outra).\nCancelar: não fazer nada.`)) return;
+        usarExistente = mesmaNome.id;
+    }
+
+    const dia = diaDe(item.dueDate);
+    const fid = usarExistente || `${cfg.prefixo}_${Date.now()}`;
+    const viraRec = !item.recurring;
+    tornandoFixa = true;
+    const ok = await commit(d => {
+        const i = d.find(x => x.id === id); if (!i) return;
+        if (!usarExistente) {
+            if (d.some(f => f.type === cfg.tipo && f.id === fid)) return;   // trava contra clique duplo
+            const f = { id: fid, type: cfg.tipo, description: i.description, category: i.category, value: r2(i.value),
+                        baseMonthKey: 'global', recurring: false, paidMonths: [] };
+            if (dia) f.dia = dia;
+            d.push(f);
+        }
+        i.fixaId = fid;
+        if (!i.recurring) { i.recurring = true; delete i.endMonthKey; }
+    });
+    tornandoFixa = false;
+    if (!ok) return;
+    toast(`${usarExistente ? 'Ligada à' : 'Virou'} ${umNome}${viraRec ? ' e passou a ser recorrente (segue nos próximos meses)' : ''}.`, 'success', 6000);
+}
 function linhaDaFixa(fid, mk, alvos){
     const l = financialData.filter(d => alvos.includes(d.type) && d.fixaId === fid &&
         (d.recurring ? ateMk(d, mk) && mkIdx(d.baseMonthKey) <= mkIdx(mk) : d.baseMonthKey === mk));
