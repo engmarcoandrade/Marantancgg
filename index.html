@@ -1340,6 +1340,7 @@ const TABS = [
 //   1.3.0 (07/11/2026) Aba Missão retirada (vive no app próprio); dados dela preservados no Sheets
 //   1.22.0 (30/11/2026) Patrimônio com suporte a Previsões: botão de 1 clique para alternar Realizado/Previsão, destaque visual diferenciado e somatórios separados (previsões exibidas de forma discreta abaixo dos valores realizados)
 //   1.21.1 (27/11/2026) Atualização da constante SCRIPT_URL fixa com o endereço atual do Apps Script
+//   1.25.0 (13/12/2026) Alterar uma fixa (nome, categoria, dia ou valor; formulário ou direto na linha) atualiza na hora os lançamentos ligados em Despesas/Receitas; o valor só muda se o mês ainda não tem pagamento/recebimento
 //   1.24.1 (13/12/2026) Aba Fixos na mesma ordem da aba Despesas (sem dia = dia padrão 10, depois nome) e "sem dia" passa a aparecer como "dia 10 · padrão"
 //   1.24.0 (12/12/2026) Botão 📌 "Tornar fixa" nas linhas de Despesas e Receitas: cria a despesa/receita fixa a partir da linha, liga as duas (mesmo vínculo do Enviar) e torna a linha recorrente; selo FIXA na linha; clicar de novo deixa de ser fixa
 //   1.23.1 (03/12/2026) Varredura geral: exportar para Excel (leva Dívidas e Patrimônio) agora também pede a senha extra quando ela está ativa
@@ -1375,7 +1376,7 @@ const TABS = [
 //   1.5.0 (20/11/2026) Aparência: 4 estilos visuais (Padrão, Planilha, Windows, Grafite) — Config. ou botão 🎨
 //   1.4.0 (20/11/2026) Mês único de trabalho: sem setas de mês; o mês fica salvo no Sheets e só muda ao "Encerrar o mês"
 // ══════════════════════════════════════════════════════
-const APP_VERSAO = '1.24.1';
+const APP_VERSAO = '1.25.0';
 const APP_VERSAO_DATA = '13/12/2026';
 document.querySelectorAll('[data-versao]').forEach(el => {
     el.textContent = el.dataset.versao === 'longa'
@@ -2378,21 +2379,24 @@ function editInlineFixo(el, k, id, field) {
             const novo = inp.value.trim();
             if (!novo) { toast('A descrição não pode ficar vazia.', 'error'); updateView(); return; }
             if (novo === item.description) { updateView(); return; }
-            const ok = await commit(d => { const i = d.find(x => x.id === id && x.type === cfg.tipo); if (i) i.description = novo; });
-            if (ok) toast('Alteração salva.', 'success', 2000);
+            let sync = { linhas: 0, valorPulado: 0 };
+            const ok = await commit(d => { const i = d.find(x => x.id === id && x.type === cfg.tipo); if (i) { i.description = novo; sync = propagarFixa(d, i, k, ['description']); } });
+            if (ok) toast(msgSync(sync, cfg, 'Nome alterado.'), 'success', sync.linhas ? 5000 : 2000);
         } else if (field === 'dia') {
             const raw = inp.value.trim();
             const novo = raw ? diaFixa(raw) : null;
             if (raw && !novo) { toast('Dia deve ser de 1 a 31 (ou vazio).', 'error'); updateView(); return; }
             if ((item.dia || null) === novo) { updateView(); return; }
-            const ok = await commit(d => { const i = d.find(x => x.id === id && x.type === cfg.tipo); if (!i) return; if (novo) i.dia = novo; else delete i.dia; });
-            if (ok) toast('Dia atualizado.', 'success', 2000);
+            let sync = { linhas: 0, valorPulado: 0 };
+            const ok = await commit(d => { const i = d.find(x => x.id === id && x.type === cfg.tipo); if (!i) return; if (novo) i.dia = novo; else delete i.dia; sync = propagarFixa(d, i, k, ['dia']); });
+            if (ok) toast(msgSync(sync, cfg, 'Dia atualizado.'), 'success', sync.linhas ? 5000 : 2000);
         } else if (field === 'val') {
             const bruto = parseBR(inp.value), novo = isNaN(bruto) ? NaN : r2(bruto);
             if (isNaN(novo) || novo <= 0) { toast('Informe um valor maior que zero.', 'error'); updateView(); return; }
             if (novo === r2(item.value)) { updateView(); return; }
-            const ok = await commit(d => { const i = d.find(x => x.id === id && x.type === cfg.tipo); if (i) i.value = novo; });
-            if (ok) toast('Valor atualizado.', 'success', 2000);
+            let sync = { linhas: 0, valorPulado: 0 };
+            const ok = await commit(d => { const i = d.find(x => x.id === id && x.type === cfg.tipo); if (i) { i.value = novo; sync = propagarFixa(d, i, k, ['value']); } });
+            if (ok) toast(msgSync(sync, cfg, 'Valor atualizado.'), 'success', sync.linhas || sync.valorPulado ? 6000 : 2000);
         }
     };
 
@@ -2929,6 +2933,42 @@ function renderFixos(){
     $('fxk-barra').style.width = `${comp == null ? 0 : Math.min(100, comp)}%`;
 }
 const diaFixa = v => { const n = parseInt(v, 10); return n >= 1 && n <= 31 ? n : null; };
+// ══════════════════════════════════════════════════════
+//  SINCRONIA FIXA → LANÇAMENTO  (v1.25.0)
+//  Ao alterar uma fixa, os lançamentos ligados a ela (fixaId) acompanham na hora:
+//   • nome e categoria: em todos os lançamentos ligados;
+//   • valor e dia: só no lançamento do mês de trabalho, e o valor só se ele ainda
+//     não foi pago/recebido nem tem parcial (mesma regra do "Enviar").
+//  Roda dentro do commit(), sobre a cópia dos dados.
+// ══════════════════════════════════════════════════════
+function propagarFixa(d, f, k, campos){
+    const cfg = FX[k], mk = mkDe(currentDate);
+    const res = { linhas: 0, valorPulado: 0 };
+    const lig = d.filter(x => x.fixaId === f.id && cfg.alvos.includes(x.type));
+    if (!lig.length) return res;
+    lig.forEach(z => {
+        if (campos.includes('description') && z.description !== f.description) { z.description = f.description; res.linhas++; }
+        if (campos.includes('category') && z.category !== f.category) { z.category = f.category; res.linhas++; }
+    });
+    if (campos.includes('value') || campos.includes('dia')) {
+        const ativas = lig.filter(z => z.recurring ? ateMk(z, mk) && mkIdx(z.baseMonthKey) <= mkIdx(mk) : z.baseMonthKey === mk);
+        const z = ativas.find(x => x.recurring) || ativas[0];
+        if (z) {
+            if (campos.includes('dia') && f.dia && diaDe(z.dueDate) !== f.dia) { z.dueDate = dataNoMes(mk, f.dia); res.linhas++; }
+            if (campos.includes('value') && r2(z.value) !== r2(f.value)) {
+                if (estaQuitado(z, mk) || parcList(z, mk).length) res.valorPulado++;
+                else { z.value = r2(f.value); res.linhas++; }
+            }
+        }
+    }
+    return res;
+}
+function msgSync(res, cfg, base){
+    let m = base;
+    if (res.linhas) m += ` Atualizado também na aba ${cfg.aba}.`;
+    if (res.valorPulado) m += ` O valor não mudou em ${cfg.aba} porque este mês já tem ${cfg.lanc === 'despesa' ? 'pagamento' : 'recebimento'} lançado.`;
+    return m;
+}
 async function salvarFixo(e, k){
     e.preventDefault();
     const cfg = FX[k];
@@ -2938,11 +2978,19 @@ async function salvarFixo(e, k){
     if (!desc || !cat || isNaN(val) || val <= 0) return toast('Preencha descrição, categoria e valor. Valor aceita 1.234,56 ou 1234,56.', 'error');
     if ($(`dia-${k}`).value && !dia) return toast('Dia deve ser de 1 a 31 (ou deixe vazio).', 'error');
     const id = fxEdit[k];
+    let sync = { linhas: 0, valorPulado: 0 };
     const ok = await commit(d => {
+        sync = { linhas: 0, valorPulado: 0 };
         if (id) {
             const i = d.find(x => x.id === id && x.type === cfg.tipo); if (!i) return;
+            const campos = [];
+            if (i.description !== desc) campos.push('description');
+            if (i.category !== cat) campos.push('category');
+            if (r2(i.value) !== val) campos.push('value');
+            if ((i.dia || null) !== (dia || null)) campos.push('dia');
             i.description = desc; i.category = cat; i.value = val;
             if (dia) i.dia = dia; else delete i.dia;
+            sync = propagarFixa(d, i, k, campos);
         } else {
             const item = { id: `${cfg.prefixo}_${Date.now()}`, type: cfg.tipo, description: desc, category: cat, value: val,
                            baseMonthKey:'global', recurring:false, paidMonths:[] };
@@ -2952,7 +3000,7 @@ async function salvarFixo(e, k){
     });
     if (!ok) return;
     cancelarFixo(k);
-    toast(`${cfg.umNome[0].toUpperCase() + cfg.umNome.slice(1)} ${id ? 'atualizada' : 'adicionada'}.`, 'success');
+    toast(msgSync(sync, cfg, `${cfg.umNome[0].toUpperCase() + cfg.umNome.slice(1)} ${id ? 'atualizada' : 'adicionada'}.`), 'success', sync.linhas || sync.valorPulado ? 6000 : 3000);
 }
 function editarFixo(k, id){
     const cfg = FX[k], i = financialData.find(x => x.id === id && x.type === cfg.tipo); if (!i) return;
