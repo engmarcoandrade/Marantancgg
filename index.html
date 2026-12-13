@@ -1340,6 +1340,7 @@ const TABS = [
 //   1.3.0 (07/11/2026) Aba Missão retirada (vive no app próprio); dados dela preservados no Sheets
 //   1.22.0 (30/11/2026) Patrimônio com suporte a Previsões: botão de 1 clique para alternar Realizado/Previsão, destaque visual diferenciado e somatórios separados (previsões exibidas de forma discreta abaixo dos valores realizados)
 //   1.21.1 (27/11/2026) Atualização da constante SCRIPT_URL fixa com o endereço atual do Apps Script
+//   1.24.1 (13/12/2026) Aba Fixos na mesma ordem da aba Despesas (sem dia = dia padrão 10, depois nome) e "sem dia" passa a aparecer como "dia 10 · padrão"
 //   1.24.0 (12/12/2026) Botão 📌 "Tornar fixa" nas linhas de Despesas e Receitas: cria a despesa/receita fixa a partir da linha, liga as duas (mesmo vínculo do Enviar) e torna a linha recorrente; selo FIXA na linha; clicar de novo deixa de ser fixa
 //   1.23.1 (03/12/2026) Varredura geral: exportar para Excel (leva Dívidas e Patrimônio) agora também pede a senha extra quando ela está ativa
 //   1.23.0 (03/12/2026) Senha extra para Patrimônio e Dívidas (cadastro/troca/remoção em Config.; tranca ao sair da aba) e campo de Observação nos pagamentos/recebimentos parciais (com edição depois)
@@ -1374,8 +1375,8 @@ const TABS = [
 //   1.5.0 (20/11/2026) Aparência: 4 estilos visuais (Padrão, Planilha, Windows, Grafite) — Config. ou botão 🎨
 //   1.4.0 (20/11/2026) Mês único de trabalho: sem setas de mês; o mês fica salvo no Sheets e só muda ao "Encerrar o mês"
 // ══════════════════════════════════════════════════════
-const APP_VERSAO = '1.24.0';
-const APP_VERSAO_DATA = '12/12/2026';
+const APP_VERSAO = '1.24.1';
+const APP_VERSAO_DATA = '13/12/2026';
 document.querySelectorAll('[data-versao]').forEach(el => {
     el.textContent = el.dataset.versao === 'longa'
         ? `Controle Financeiro · versão ${APP_VERSAO} · ${APP_VERSAO_DATA}`
@@ -2895,14 +2896,15 @@ function renderListaFixa(k){
     itens.forEach(i => { (grupos[i.category] = grupos[i.category] || []).push(i); });
     const pct = v => total > 0 ? `${fmtN(v/total*100,1)}%` : '—';
     tb.innerHTML = Object.keys(grupos).sort((a,b) => pos(a)-pos(b) || a.localeCompare(b)).map((cat, gi) => {
-        const g = grupos[cat].sort((a,b) => (Number(a.dia)||99) - (Number(b.dia)||99) || String(a.description).localeCompare(String(b.description)));
+        // mesma ordem da aba Despesas: vencimento (sem dia = dia padrão) e depois nome
+        const g = grupos[cat].sort((a,b) => (Number(a.dia)||DIA_VENC_PADRAO) - (Number(b.dia)||DIA_VENC_PADRAO) || String(a.description).localeCompare(String(b.description)));
         const sub = somaV(g), cls = `${k}-g${gi}`;
         return `<tr class="cat-row" onclick="toggleRows('${cls}',this)">
                 <td colspan="2"><strong>▾ ${escH(cat)}</strong> <span>(${g.length})</span></td>
                 <td class="num-cell" data-label="Total"><strong>${fmt(sub)}</strong></td><td class="num-cell col-pct" data-label="%">${pct(sub)}</td><td></td></tr>`
             + g.map(i => `<tr class="${cls}">
                 <td class="fx-desc cell-edit" onclick="editInlineFixo(this,'${k}','${i.id}','desc')" title="Clique para editar a descrição">${escH(i.description)}</td>
-                <td class="fx-dia cell-edit" style="white-space:nowrap;" onclick="editInlineFixo(this,'${k}','${i.id}','dia')" title="Clique para editar o dia">${i.dia ? `dia ${i.dia}` : 'sem dia'}</td>
+                <td class="fx-dia cell-edit" style="white-space:nowrap;" onclick="editInlineFixo(this,'${k}','${i.id}','dia')" title="Clique para editar o dia">${i.dia ? `dia ${i.dia}` : `<span style="color:var(--text-muted);" title="Sem dia cadastrado: em Despesas vence no dia padrão (${DIA_VENC_PADRAO})">dia ${DIA_VENC_PADRAO} · padrão</span>`}</td>
                 <td class="fx-val num-cell cell-edit" onclick="editInlineFixo(this,'${k}','${i.id}','val')" title="Clique para editar o valor"><strong>${fmt(i.value)}</strong></td>
                 <td class="num-cell col-pct">${pct(Number(i.value||0))}</td>
                 <td class="fx-acoes"><div style="display:flex;gap:4px;">
