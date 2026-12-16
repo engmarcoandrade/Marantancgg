@@ -280,8 +280,13 @@ tbody tr:hover td{background:var(--hov)}
 .row-starred td{background:var(--acc-soft);font-weight:600}
 .row-starred td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
 .row-starred:hover td{background:var(--acc-soft)}
+.cc-table{table-layout:fixed;width:100%}
+.cc-table th.cc-col-num{width:15%}
+.cc-table th.cc-col-data{width:110px}
+.cc-table th.cc-col-acoes{width:100px}
+.cc-table td.cc-desc{overflow-wrap:anywhere}
 .cc-table td.cc-data{white-space:nowrap;color:var(--mut);font-variant-numeric:tabular-nums}
-.cc-table td.cc-num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cc-table td.cc-num{text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .cc-table .cc-neg{color:var(--neg);font-weight:700}
 .cc-table .cc-pos{font-weight:600}
 .cc-table .cc-vazio{color:var(--bor)}
@@ -1348,6 +1353,7 @@ const TABS = [
 //   1.3.0 (07/11/2026) Aba Missão retirada (vive no app próprio); dados dela preservados no Sheets
 //   1.22.0 (30/11/2026) Patrimônio com suporte a Previsões: botão de 1 clique para alternar Realizado/Previsão, destaque visual diferenciado e somatórios separados (previsões exibidas de forma discreta abaixo dos valores realizados)
 //   1.21.1 (27/11/2026) Atualização da constante SCRIPT_URL fixa com o endereço atual do Apps Script
+//   1.26.1 (16/12/2026) Patrimônio e Dívidas: colunas Entrada, Saída e Saldo com a mesma largura
 //   1.26.0 (16/12/2026) Patrimônio e Dívidas viram conta corrente: categoria = conta, linhas com Data, Descrição, Entrada, Saída e saldo; sem pago/parcial/rendimento %; conversão dos dados antigos com backup e cópia do original em cada linha (legado); Dashboard e Excel pelos saldos
 //   1.25.0 (13/12/2026) Alterar uma fixa (nome, categoria, dia ou valor; formulário ou direto na linha) atualiza na hora os lançamentos ligados em Despesas/Receitas; o valor só muda se o mês ainda não tem pagamento/recebimento
 //   1.24.1 (13/12/2026) Aba Fixos na mesma ordem da aba Despesas (sem dia = dia padrão 10, depois nome) e "sem dia" passa a aparecer como "dia 10 · padrão"
@@ -1385,7 +1391,7 @@ const TABS = [
 //   1.5.0 (20/11/2026) Aparência: 4 estilos visuais (Padrão, Planilha, Windows, Grafite) — Config. ou botão 🎨
 //   1.4.0 (20/11/2026) Mês único de trabalho: sem setas de mês; o mês fica salvo no Sheets e só muda ao "Encerrar o mês"
 // ══════════════════════════════════════════════════════
-const APP_VERSAO = '1.26.0';
+const APP_VERSAO = '1.26.1';
 const APP_VERSAO_DATA = '16/12/2026';
 document.querySelectorAll('[data-versao]').forEach(el => {
     el.textContent = el.dataset.versao === 'longa'
@@ -3094,7 +3100,7 @@ function ccSecaoHTML(k){
             </div>
             <div class="card" style="padding:0;">
                 <table id="cc-${k}" class="cc-table">
-                    <thead><tr><th style="width:110px;">Data</th><th>Descrição</th><th class="num-cell">Entrada</th><th class="num-cell">Saída</th><th class="num-cell">${c.saldoNome}</th><th style="width:100px;">Ações</th></tr></thead>
+                    <thead><tr><th class="cc-col-data">Data</th><th>Descrição</th><th class="num-cell cc-col-num">Entrada</th><th class="num-cell cc-col-num">Saída</th><th class="num-cell cc-col-num">${c.saldoNome}</th><th class="cc-col-acoes">Ações</th></tr></thead>
                     <tbody></tbody>
                 </table>
             </div>
