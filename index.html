@@ -283,7 +283,7 @@ tbody tr:hover td{background:var(--hov)}
 .cc-table{table-layout:fixed;width:100%}
 .cc-table th.cc-col-num{width:15%}
 .cc-table th.cc-col-data{width:110px}
-.cc-table th.cc-col-acoes{width:100px}
+.cc-table th.cc-col-acoes{width:130px}
 .cc-table td.cc-desc{overflow-wrap:anywhere}
 .cc-table td.cc-data{white-space:nowrap;color:var(--mut);font-variant-numeric:tabular-nums}
 .cc-table td.cc-num{text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
@@ -296,6 +296,12 @@ tbody tr:hover td{background:var(--hov)}
 .cc-tag{display:inline-block;margin-left:6px;padding:0 6px;border:1.5px solid currentColor;border-radius:4px;font-size:10px;font-weight:800;letter-spacing:.04em;line-height:15px;vertical-align:middle;font-style:normal}
 .cc-tag.rend{color:var(--acc)}
 .cc-tag.prev{border-style:dashed}
+.cc-tag.atraso{border-width:2px;font-weight:900}
+.cc-table tr.cc-prevista td{background:repeating-linear-gradient(135deg,transparent 0 7px,rgba(128,128,128,.10) 7px 9px)}
+.cc-table tr.cc-prevista td.cc-num .cc-pos,.cc-table tr.cc-prevista td.cc-num .cc-neg{font-style:italic;font-weight:600}
+.cc-table .cc-proj{display:block;font-size:11.5px;font-weight:600;margin-top:2px;opacity:.95}
+.cc-prev-check{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+.cc-prev-check input{width:auto}
 .cc-conv{border:2px dashed var(--acc);text-align:left}
 .cc-conv ul{margin:8px 0 12px 18px;line-height:1.6}
 .cc-sum strong.cc-neg{color:var(--neg)}
@@ -421,11 +427,11 @@ span.cell-edit{display:inline-block;padding:1px 5px;margin:-1px -5px}
 #blocked-banner button{margin-left:10px;padding:5px 13px;border:none;border-radius:8px;background:var(--sup);color:var(--perigo);font-weight:700}
 
 /* ── Modais ── */
-#setup-wizard,#modal-recorrente,#modal-parcial,#modal-excluir,#modal-enviar,#modal-sigilo,#modal-cc{position:fixed;inset:0;background:rgba(10,14,20,.55);backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px;z-index:9990}
+#setup-wizard,#modal-recorrente,#modal-parcial,#modal-excluir,#modal-enviar,#modal-sigilo,#modal-cc,#modal-efetivar{position:fixed;inset:0;background:rgba(10,14,20,.55);backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px;z-index:9990}
 #modal-recorrente{z-index:9995}
 #modal-parcial{z-index:9996}
 #modal-excluir{z-index:9995}
-#setup-wizard.hidden,#modal-recorrente.hidden,#modal-parcial.hidden,#modal-excluir.hidden,#modal-enviar.hidden,#modal-sigilo.hidden,#modal-cc.hidden{display:none}
+#setup-wizard.hidden,#modal-recorrente.hidden,#modal-parcial.hidden,#modal-excluir.hidden,#modal-enviar.hidden,#modal-sigilo.hidden,#modal-cc.hidden,#modal-efetivar.hidden{display:none}
 #modal-sigilo{z-index:9998}
 #modal-enviar{z-index:9996}
 #enviar-card{max-width:640px}
@@ -685,7 +691,7 @@ body[data-estilo="grafite"] nav button.tab-link.active{ border-bottom-color:var(
   .fx-acoes .filter-btn { flex: 1; text-align: center; justify-content: center; }
 
   /* Modais no estilo bottom-sheet / toque confortável */
-  #modal-recorrente, #modal-parcial, #modal-excluir, #modal-enviar, #modal-sigilo, #modal-cc, #setup-wizard { padding: 10px; align-items: end; }
+  #modal-recorrente, #modal-parcial, #modal-excluir, #modal-enviar, #modal-sigilo, #modal-cc, #modal-efetivar, #setup-wizard { padding: 10px; align-items: end; }
   .modal-card, .wizard-card { border-radius: 18px 18px 14px 14px; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); max-width: 100%; }
   .modal-btns .btn { min-height: 46px; font-size: 15px; }
   .parc-info { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -967,6 +973,23 @@ body[data-estilo="grafite"] nav button.tab-link.active{ border-bottom-color:var(
         <div class="modal-btns" style="margin-top:14px;">
             <button class="btn btn-ghost" onclick="ccFecharModal()">Agora não</button>
             <button class="btn btn-primary" id="cc-modal-ok" onclick="ccConverterAgora()">Baixar backup e converter</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL EFETIVAR LINHA PREVISTA v1.27.0 -->
+<div id="modal-efetivar" class="hidden" onclick="if(event.target===this)ccFecharEfetivar()">
+    <div class="modal-card" style="max-width:420px;">
+        <h3 id="ef-titulo">Efetivar</h3>
+        <p id="ef-sub" style="margin:4px 0 12px;font-size:14px;line-height:1.5;"></p>
+        <div class="form-row" style="gap:10px;">
+            <div class="form-field"><label id="ef-lbl-data">Data</label><input type="date" id="ef-data"></div>
+            <div class="form-field"><label id="ef-lbl-val">Valor (R$)</label><input id="ef-val" inputmode="decimal" onkeydown="if(event.key==='Enter')ccEfetivarOk()"></div>
+        </div>
+        <p id="ef-aviso" style="margin:10px 0 0;font-size:12.5px;color:var(--text-muted);"></p>
+        <div class="modal-btns" style="margin-top:14px;">
+            <button class="btn btn-ghost" onclick="ccFecharEfetivar()">Cancelar</button>
+            <button class="btn btn-primary" id="ef-ok" onclick="ccEfetivarOk()">✔ Efetivar</button>
         </div>
     </div>
 </div>
@@ -1377,6 +1400,8 @@ const TABS = [
 //                      receita fixa vai para Receitas ou Locações conforme a categoria
 //   1.13.0 (24/11/2026) Linhas de categoria em faixa escura com letra branca (destaque por claridade, não por cor)
 //   1.12.0 (23/11/2026) Botões A− / A+ para diminuir/aumentar a letra (80% a 150%, lembra no aparelho)
+//   1.27.0 (16/12/2026) Patrimônio: linha PREVISTA (a receber / a retirar) que fica fora do saldo até ser efetivada;
+//                      botão ✔ Efetivar (total ou parcial), etiqueta ATRASADO, saldo projetado, Radar e Excel
 //   1.11.0 (23/11/2026) Patrimônio com rendimento mensal (em % ou em R$), rende por mês, taxa e totais;
 //                      sai o checkbox de pago/recorrente da aba (lançamentos antigos preservados)
 //   1.10.0 (22/11/2026) Despesas Fixas: botão "Enviar para Despesas" (cria/atualiza só as despesas ligadas às fixas,
@@ -1391,7 +1416,7 @@ const TABS = [
 //   1.5.0 (20/11/2026) Aparência: 4 estilos visuais (Padrão, Planilha, Windows, Grafite) — Config. ou botão 🎨
 //   1.4.0 (20/11/2026) Mês único de trabalho: sem setas de mês; o mês fica salvo no Sheets e só muda ao "Encerrar o mês"
 // ══════════════════════════════════════════════════════
-const APP_VERSAO = '1.26.1';
+const APP_VERSAO = '1.27.0';
 const APP_VERSAO_DATA = '16/12/2026';
 document.querySelectorAll('[data-versao]').forEach(el => {
     el.textContent = el.dataset.versao === 'longa'
@@ -3015,7 +3040,7 @@ const CC = {
         vermelho: 's',
         descPh: 'Ex: Aporte, Rendimento de janeiro, Retirada',
         nota: 'Cada <strong>categoria é uma conta</strong> (Itaú, Casa, FGTS…). Lance entradas (aportes e rendimentos) e saídas (retiradas): o saldo da conta é a soma. Para criar uma conta nova, escolha <strong>＋ Nova conta…</strong> na lista.',
-        filtros: [['all', 'Todas'], ['real', 'Realizadas'], ['prev', 'Previsões']]
+        filtros: [['all', 'Todas'], ['real', 'Realizadas'], ['prev', 'Previsões'], ['pend', 'A receber / previstos']]
     },
     divida: {
         aba: 'Dívidas', tabId: 'Dividas', titulo: 'Lançar em Dívidas',
@@ -3049,19 +3074,26 @@ function ccContas(k){
     const pos = c => { const x = ordem.indexOf(c); return x < 0 ? 9999 : x; };
     return Object.keys(grupos).sort((a, b) => pos(a) - pos(b) || a.localeCompare(b)).map(cat => {
         const ls = grupos[cat].sort((a, b) => String(a.l.data || '').localeCompare(String(b.l.data || '')) || a.idx - b.idx).map(x => x.l);
-        let run = 0, ent = 0, sai = 0;
+        let run = 0, ent = 0, sai = 0, aRec = 0, aPag = 0, atraso = 0;
+        const hoje = hojeISO();
         const rows = ls.map(l => {
             const v = ccVal(l);
+            if (l.prevista) {                                    // v1.27.0: previsto não entra no saldo
+                if (l.mov === 's') aPag += v; else aRec += v;
+                const atr = String(l.data || '') < hoje; if (atr) atraso++;
+                return { l, saldo: null, prevista: true, atrasada: atr };
+            }
             if (l.mov === 's') { sai += v; run -= v; } else { ent += v; run += v; }
             return { l, saldo: r2(run) };
         });
         return { cat, rows, ent: r2(ent), sai: r2(sai), saldo: r2(ent - sai),
+                 aReceber: r2(aRec), aPagar: r2(aPag), atrasadas: atraso, projetado: r2(ent - sai + aRec - aPag),
                  prev: k === 'patrimonio' && ls.length > 0 && ls.every(l => l.previsao) };
     });
 }
 function ccRendMes(contas){
     const pref = ccPrefMes(mkDe(currentDate));
-    return r2(contas.reduce((s, c) => s + c.rows.filter(r => r.l.rend && r.l.mov === 'e' && String(r.l.data || '').startsWith(pref)).reduce((t, r) => t + ccVal(r.l), 0), 0));
+    return r2(contas.reduce((s, c) => s + c.rows.filter(r => !r.prevista && r.l.rend && r.l.mov === 'e' && String(r.l.data || '').startsWith(pref)).reduce((t, r) => t + ccVal(r.l), 0), 0));
 }
 function ccContaPrev(k, cat, excetoId){
     if (k !== 'patrimonio') return false;
@@ -3087,6 +3119,7 @@ function ccSecaoHTML(k){
                     <div class="form-field" style="min-width:200px;"><label>Tipo</label><select id="tipo-${k}">${c.tipos.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></div>
                     <div class="form-field" style="flex:2;min-width:150px;"><label>Descrição</label><input id="desc-${k}" maxlength="120" placeholder="${c.descPh}"></div>
                     <div class="form-field" style="max-width:170px;min-width:120px;"><label>Valor (R$)</label><input id="val-${k}" inputmode="decimal" placeholder="0,00" required></div>
+                    ${k === 'patrimonio' ? `<label class="cc-prev-check" title="Marque se ainda não aconteceu: fica fora do saldo até você efetivar. A data passa a ser a data esperada."><input type="checkbox" id="prevista-${k}"> Previsto (ainda não aconteceu)</label>` : ''}
                     <button type="submit" class="btn btn-primary" id="btn-submit-${k}">Lançar</button>
                     <button type="button" class="btn btn-ghost" id="btn-cancel-${k}" style="display:none;" onclick="ccCancelar('${k}')">Cancelar</button>
                 </div>
@@ -3177,11 +3210,16 @@ function ccRender(k){
     if (k === 'patrimonio') {
         const real = contas.filter(x => !x.prev), prev = contas.filter(x => x.prev);
         const tot = r2(real.reduce((s, x) => s + x.saldo, 0)), totPrev = r2(prev.reduce((s, x) => s + x.saldo, 0));
-        const rows = real.flatMap(x => x.rows).filter(noMes);
+        const rows = real.flatMap(x => x.rows).filter(r => !r.prevista).filter(noMes);
+        const aRec = r2(real.reduce((s, x) => s + x.aReceber, 0)), aPag = r2(real.reduce((s, x) => s + x.aPagar, 0));
+        const atr = real.reduce((s, x) => s + x.atrasadas, 0);
         const rend = r2(rows.filter(r => r.l.rend && r.l.mov === 'e').reduce((s, r) => s + ccVal(r.l), 0));
         const ent = r2(rows.filter(r => !r.l.rend && r.l.mov === 'e').reduce((s, r) => s + ccVal(r.l), 0));
         const sai = r2(rows.filter(r => r.l.mov === 's').reduce((s, r) => s + ccVal(r.l), 0));
         sum.innerHTML = `<span>Patrimônio: <strong${tot < 0 ? ' class="cc-neg"' : ''}>${fmtSigned(tot)}</strong></span>`
+            + (aRec ? `<span>A receber: <strong>${fmt(aRec)}</strong></span>` : '')
+            + (aPag ? `<span>A retirar: <strong>${fmt(aPag)}</strong></span>` : '')
+            + (atr ? `<span><span class="cc-tag atraso" style="margin-left:0;">ATRASADO</span> <strong>${atr} ${atr === 1 ? 'previsto vencido' : 'previstos vencidos'}</strong></span>` : '')
             + (prev.length ? `<span>Previsões: <strong>${fmt(totPrev)}</strong></span>` : '')
             + `<span>Rendimentos em ${mes}: <strong>${fmt(rend)}</strong></span>`
             + `<span>Aportes em ${mes}: <strong>+ ${fmt(ent)}</strong></span>`
@@ -3197,7 +3235,7 @@ function ccRender(k){
 
     const f = ccFiltro[k];
     const vis = contas.filter(x => f === 'all' ? true
-        : f === 'real' ? !x.prev : f === 'prev' ? x.prev
+        : f === 'real' ? !x.prev : f === 'prev' ? x.prev : f === 'pend' ? (x.aReceber > 0 || x.aPagar > 0)
         : f === 'aberto' ? x.saldo > 0.004 : f === 'quitada' ? x.saldo <= 0.004 : true);
     ccOrdemRender[k] = vis.map(x => x.cat);
     if (!vis.length) {
@@ -3212,18 +3250,19 @@ function ccRender(k){
                 ${k === 'patrimonio' ? `<button type="button" class="btn btn-sm" onclick="event.stopPropagation();ccTogglePrev(${gi})" title="${x.prev ? 'Efetivar: voltar a contar no total' : 'Marcar como previsão: sai do total'}">${x.prev ? '◆' : '◇'}</button>` : ''}
             </div>`;
         return `<tr class="cat-row" onclick="ccToggle('${k}',${gi})">
-                <td colspan="2" class="cc-cat-nome"><strong>${fechada ? '▸' : '▾'} ${escH(x.cat)}</strong> <span>(${x.rows.length})</span>${x.prev ? '<span class="cc-tag prev">PREVISÃO</span>' : ''}</td>
+                <td colspan="2" class="cc-cat-nome"><strong>${fechada ? '▸' : '▾'} ${escH(x.cat)}</strong> <span>(${x.rows.length})</span>${x.prev ? '<span class="cc-tag prev">PREVISÃO</span>' : ''}${(x.aReceber || x.aPagar) ? `<span class="cc-proj">${x.aReceber ? `A receber: ${fmt(x.aReceber)}` : ''}${x.aReceber && x.aPagar ? ' · ' : ''}${x.aPagar ? `A retirar: ${fmt(x.aPagar)}` : ''} · Saldo projetado: ${x.projetado < -0.004 ? '− ' + fmt(Math.abs(x.projetado)) : fmt(x.projetado)}${x.atrasadas ? ' · <b>ATRASADO</b>' : ''}</span>` : ''}</td>
                 <td class="cc-num" data-label="Entradas">${x.ent ? `+ ${fmt(x.ent)}` : '—'}</td>
                 <td class="cc-num" data-label="Saídas">${x.sai ? `− ${fmt(x.sai)}` : '—'}</td>
                 <td class="cc-num" data-label="${c.saldoNome}">${k === 'divida' ? (x.saldo > 0.004 ? fmt(x.saldo) : x.saldo < -0.004 ? fmtSigned(x.saldo) : 'QUITADA') : (x.saldo < -0.004 ? `− ${fmt(Math.abs(x.saldo))}` : fmt(x.saldo))}</td>
                 <td class="cc-cat-acoes-td">${acoesCat}</td></tr>`
-            + x.rows.map(r => `<tr class="${cls}"${fechada ? ' style="display:none"' : ''}>
+            + x.rows.map(r => `<tr class="${cls}${r.prevista ? ' cc-prevista' : ''}"${fechada ? ' style="display:none"' : ''}>
                 <td class="cc-data">${dataBR(r.l.data)}</td>
-                <td class="cc-desc">${escH(r.l.description)}${r.l.rend ? '<span class="cc-tag rend">RENDIMENTO</span>' : ''}</td>
+                <td class="cc-desc">${escH(r.l.description)}${r.l.rend ? '<span class="cc-tag rend">RENDIMENTO</span>' : ''}${r.prevista ? `<span class="cc-tag prev">PREVISTO</span>${r.atrasada ? '<span class="cc-tag atraso">ATRASADO</span>' : ''}` : ''}</td>
                 <td class="cc-num" data-label="Entrada">${r.l.mov === 'e' ? ccMoney(ccVal(r.l), '+', vE) : ccMoney(0)}</td>
                 <td class="cc-num" data-label="Saída">${r.l.mov === 's' ? ccMoney(ccVal(r.l), '−', vS) : ccMoney(0)}</td>
-                <td class="cc-num" data-label="${c.saldoNome}">${ccSaldoHTML(k, r.saldo)}</td>
+                <td class="cc-num" data-label="${c.saldoNome}">${r.prevista ? '<span class="cc-vazio" title="Previsto: fora do saldo">—</span>' : ccSaldoHTML(k, r.saldo)}</td>
                 <td class="cc-acoes"><div style="display:flex;gap:4px;">
+                    ${r.prevista ? `<button class="btn btn-success btn-sm" onclick="ccEfetivar('${r.l.id}')" title="Efetivar: passa a contar no saldo" aria-label="Efetivar">✔</button>` : ''}
                     <button class="btn btn-warning btn-sm" onclick="ccEditar('${k}','${r.l.id}')" title="Editar">✎</button>
                     <button class="btn btn-danger btn-sm" onclick="ccExcluir('${k}','${r.l.id}')" title="Excluir">×</button>
                 </div></td></tr>`).join('');
@@ -3255,6 +3294,7 @@ async function ccSalvar(e, k){
     const desc = ($(`desc-${k}`).value.trim() || c.padrao[tipo] || 'Lançamento').slice(0, 120);
     const id = ccEdit[k];
     const prev = ccContaPrev(k, cat, id);
+    const ehPrevista = k === 'patrimonio' && !!$(`prevista-${k}`)?.checked;
     const novoId = 'cc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
     ccSalvando = true;
     const ok = await commit(d => {
@@ -3267,14 +3307,15 @@ async function ccSalvar(e, k){
         if (tipo === 'r') i.rend = true; else delete i.rend;
         i.description = desc; i.category = cat; i.value = val; i.data = data;
         if (prev) i.previsao = true; else delete i.previsao;
+        if (ehPrevista) i.prevista = true; else delete i.prevista;
     });
     ccSalvando = false;
     if (!ok) return;
     renderCategories();
     if (id) ccCancelar(k);
-    else { $(`desc-${k}`).value = ''; $(`val-${k}`).value = ''; ccPreencherContas(k); $(`cat-${k}`).value = cat; }
+    else { $(`desc-${k}`).value = ''; $(`val-${k}`).value = ''; ccPreencherContas(k); $(`cat-${k}`).value = cat; const pc = $(`prevista-${k}`); if (pc) pc.checked = false; }
     const sinal = tipo === 's' ? '−' : '+';
-    toast(`${id ? 'Alterado' : 'Lançado'}: ${sinal} ${fmt(val)} em ${cat}.`, 'success');
+    toast(ehPrevista ? `Previsto: ${sinal} ${fmt(val)} em ${cat} (fora do saldo até efetivar).` : `${id ? 'Alterado' : 'Lançado'}: ${sinal} ${fmt(val)} em ${cat}.`, 'success');
 }
 function ccEditar(k, id){
     const i = financialData.find(x => x.id === id && x.type === k); if (!i) return;
@@ -3285,6 +3326,7 @@ function ccEditar(k, id){
     $(`cat-${k}`).value = i.category;
     $(`tipo-${k}`).value = i.mov === 's' ? 's' : (i.rend && k === 'patrimonio' ? 'r' : 'e');
     $(`desc-${k}`).value = i.description || '';
+    { const pc = $(`prevista-${k}`); if (pc) pc.checked = !!i.prevista; }
     $(`val-${k}`).value = fmtN(ccVal(i));
     $(`btn-submit-${k}`).textContent = 'Salvar';
     $(`btn-cancel-${k}`).style.display = 'inline-flex';
@@ -3296,6 +3338,7 @@ function ccCancelar(k){
     ccEdit[k] = null;
     ['desc', 'val'].forEach(f => { const el = $(`${f}-${k}`); if (el) el.value = ''; });
     const t = $(`tipo-${k}`); if (t) t.value = 'e';
+    { const pc = $(`prevista-${k}`); if (pc) pc.checked = false; }
     const d = $(`data-${k}`); if (d) d.value = hojeISO();
     $(`btn-submit-${k}`).textContent = 'Lançar';
     $(`btn-cancel-${k}`).style.display = 'none';
@@ -3314,6 +3357,54 @@ async function ccTogglePrev(gi){
     const virar = !ccContaPrev(k, cat, null);
     const ok = await commit(d => { d.forEach(x => { if (x.type === k && ccEhNovo(x) && x.category === cat) { if (virar) x.previsao = true; else delete x.previsao; } }); });
     if (ok) toast(virar ? `"${cat}" virou previsão (fora do total).` : `"${cat}" voltou a contar no total.`, 'success', 3000);
+}
+
+// ─── Efetivar linha prevista (v1.27.0) ───
+let ccEfId = null;
+function ccEfetivar(id){
+    const l = financialData.find(x => x.id === id && x.type === 'patrimonio' && x.prevista); if (!l) return;
+    ccEfId = id;
+    const rec = l.mov !== 's';
+    $('ef-titulo').textContent = rec ? 'Efetivar recebimento' : 'Efetivar retirada';
+    $('ef-sub').innerHTML = `<strong>${escH(l.category)}</strong> · ${escH(l.description)}<br>Previsto: ${rec ? '+' : '−'} ${fmt(ccVal(l))} para ${dataBR(l.data)}`;
+    $('ef-lbl-data').textContent = rec ? 'Data do recebimento' : 'Data da retirada';
+    $('ef-lbl-val').textContent = rec ? 'Valor recebido (R$)' : 'Valor retirado (R$)';
+    $('ef-data').value = hojeISO();
+    $('ef-val').value = fmtN(ccVal(l));
+    $('ef-aviso').textContent = 'Se for menos que o previsto, o restante continua como previsto.';
+    $('modal-efetivar').classList.remove('hidden');
+    setTimeout(() => $('ef-val')?.select(), 60);
+}
+function ccFecharEfetivar(){ ccEfId = null; $('modal-efetivar').classList.add('hidden'); }
+let ccEfetivando = false;
+async function ccEfetivarOk(){
+    if (ccEfetivando || !ccEfId) return;
+    if (!dataLoaded) return toast('Aguarde os dados do Sheets carregarem.', 'error');
+    const id = ccEfId;
+    const l0 = financialData.find(x => x.id === id && x.type === 'patrimonio' && x.prevista);
+    if (!l0) { ccFecharEfetivar(); return; }
+    const data = $('ef-data').value, v = r2(parseBR($('ef-val').value)), total = ccVal(l0);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return toast('Informe a data.', 'error');
+    if (isNaN(v) || v <= 0) return toast('Informe um valor maior que zero.', 'error');
+    if (v > total + 0.004) return toast(`O valor passa do previsto (${fmt(total)}). Para valor maior, edite a linha prevista antes.`, 'error', 5000);
+    const parcial = v < total - 0.004;
+    const novoId = 'cc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    ccEfetivando = true;
+    const ok = await commit(d => {
+        const i = d.find(x => x.id === id && x.type === 'patrimonio' && x.prevista); if (!i) return;
+        if (!parcial) { delete i.prevista; i.data = data; return; }
+        const real = JSON.parse(JSON.stringify(i));
+        real.id = novoId; delete real.prevista; real.data = data; real.value = v;
+        real.description = `${i.description} · ${i.mov === 's' ? 'retirada' : 'recebimento'} parcial`.slice(0, 120);
+        i.value = r2(total - v);
+        d.push(real);
+    });
+    ccEfetivando = false;
+    if (!ok) return;
+    ccFecharEfetivar();
+    renderCategories();
+    const rec = l0.mov !== 's';
+    toast(parcial ? `Efetivado ${fmt(v)}. Restam ${fmt(r2(total - v))} previstos.` : `${rec ? 'Recebimento' : 'Retirada'} efetivado: ${rec ? '+' : '−'} ${fmt(v)} no saldo.`, 'success');
 }
 
 // ─── Conversão dos dados antigos ───
@@ -3452,14 +3543,16 @@ function ccLinhasExcel(k){
     const c = CC[k];
     const rows = [['Conta', 'Situação', 'Data', 'Descrição', 'Tipo', 'Entrada (R$)', 'Saída (R$)', `${c.saldoNome} (R$)`]];
     contas.forEach(x => {
-        x.rows.forEach(r => rows.push([x.cat, x.prev ? 'Previsão' : 'Realizado', dataBR(r.l.data), r.l.description,
+        x.rows.forEach(r => rows.push([x.cat, r.prevista ? (r.l.mov === 's' ? 'Previsto a retirar' : 'Previsto a receber') + (r.atrasada ? ' (ATRASADO)' : '') : x.prev ? 'Previsão' : 'Realizado', dataBR(r.l.data), r.l.description,
             r.l.mov === 's' ? (k === 'divida' ? 'Pagamento' : 'Saída') : (r.l.rend ? 'Rendimento' : 'Entrada'),
-            r.l.mov === 'e' ? ccVal(r.l) : '', r.l.mov === 's' ? ccVal(r.l) : '', r.saldo]));
+            r.l.mov === 'e' ? ccVal(r.l) : '', r.l.mov === 's' ? ccVal(r.l) : '', r.prevista ? '' : r.saldo]));
         rows.push([`SALDO ${x.cat}`, '', '', '', '', x.ent, x.sai, x.saldo]);
+        if (x.aReceber || x.aPagar) rows.push([`PREVISTO ${x.cat} (fora do saldo)`, '', '', x.aReceber ? `A receber: ${x.aReceber}` : '', x.aPagar ? `A retirar: ${x.aPagar}` : '', '', '', x.projetado]);
     });
     if (k === 'patrimonio') {
         const real = contas.filter(x => !x.prev), prev = contas.filter(x => x.prev);
         rows.push([]); rows.push(['TOTAL (realizado)', '', '', '', '', '', '', r2(real.reduce((s, x) => s + x.saldo, 0))]);
+        const aRecT = r2(real.reduce((s, x) => s + x.aReceber, 0)); if (aRecT) rows.push(['A RECEBER (previsto, fora do total)', '', '', '', '', '', '', aRecT]);
         if (prev.length) rows.push(['PREVISÕES (fora do total)', '', '', '', '', '', '', r2(prev.reduce((s, x) => s + x.saldo, 0))]);
     } else {
         rows.push([]); rows.push(['TOTAL DEVIDO', '', '', '', '', '', '', r2(contas.reduce((s, x) => s + Math.max(0, x.saldo), 0))]);
@@ -4423,6 +4516,9 @@ function renderDashAnalytics({ metrics, monthData, totalBank, dr, dl, prev, sald
         const patPrevTot = r2(contasPrev.reduce((s, c) => s + c.saldo, 0));
         const patRend = ccRendMes(contasReal);
         const patPrevRend = ccRendMes(contasPrev);
+        const patARec = r2(contasReal.reduce((s, c) => s + c.aReceber, 0));
+        const patAtr = contasReal.reduce((s, c) => s + c.atrasadas, 0);
+        const aRecTxt = patARec > 0 ? ` · + ${fmt(patARec)} a receber${patAtr ? ` (${patAtr} ATRASADO)` : ''}` : '';
         const divAberto = r2(contasD.reduce((s, c) => s + Math.max(0, c.saldo), 0));
         const divPend = contasD.filter(c => c.saldo > 0.004).length;
         const patLiq = r2(patTot + totalBank - divAberto);
@@ -4435,7 +4531,7 @@ function renderDashAnalytics({ metrics, monthData, totalBank, dr, dl, prev, sald
             <div class="pat-dash-box">
                 <span>Patrimônio Líquido</span>
                 <strong class="${patLiq < 0 ? 'c-danger' : 'c-primary'}">${fmtSigned(patLiq)}</strong>
-                <small>Bens + Bancos − Dívidas${patPrevTot > 0 ? ` · + ${fmt(patPrevTot)} prev.` : ''}</small>
+                <small>Bens + Bancos − Dívidas${patPrevTot > 0 ? ` · + ${fmt(patPrevTot)} prev.` : ''}${aRecTxt}</small>
             </div>
             <div class="pat-dash-box">
                 <span>Rendimentos em ${mesNome}</span>
@@ -4445,7 +4541,7 @@ function renderDashAnalytics({ metrics, monthData, totalBank, dr, dl, prev, sald
             <div class="pat-dash-box">
                 <span>Patrimônio Bruto</span>
                 <strong>${fmt(patTot)}</strong>
-                <small>${contasReal.length} ${contasReal.length === 1 ? 'conta' : 'contas'}${patPrevTot > 0 ? ` · + ${fmt(patPrevTot)} prev.` : ''}</small>
+                <small>${contasReal.length} ${contasReal.length === 1 ? 'conta' : 'contas'}${patPrevTot > 0 ? ` · + ${fmt(patPrevTot)} prev.` : ''}${aRecTxt}</small>
             </div>
             <div class="pat-dash-box">
                 <span>Dívidas em Aberto</span>
