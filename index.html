@@ -104,6 +104,17 @@ header{position:sticky;top:0;z-index:100;background:var(--nav);color:var(--nav-t
 /* ── Mês de trabalho: aviso de virada e card ── */
 #virada-banner{display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--acc-soft);border:1.5px solid var(--acc);border-radius:var(--r);padding:12px 16px;margin-bottom:16px;font-size:14px}
 #virada-banner.show{display:flex}
+#fechado-banner{display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--sup2,#eef1f5);border:2px dashed var(--mut);border-radius:var(--r);padding:12px 16px;margin-bottom:16px;font-size:14px}
+#fechado-banner.show{display:flex}
+#fechado-banner .fb-acoes{display:flex;gap:8px;flex-wrap:wrap}
+.month-nav button:disabled{opacity:.25;cursor:default}
+body.mes-fechado main section.tab-content:not(#Dashboard):not(#Configuracoes) .form-card,
+body.mes-fechado #fab-lancar{display:none!important}
+body.mes-fechado main section.tab-content:not(#Dashboard):not(#Configuracoes) tbody tr:not(.cat-row) button,
+body.mes-fechado main section.tab-content:not(#Dashboard):not(#Configuracoes) tr.cat-row button{display:none}
+body.mes-fechado main section.tab-content:not(#Dashboard):not(#Configuracoes) tbody td{pointer-events:none}
+body.mes-fechado main section.tab-content:not(#Dashboard):not(#Configuracoes) tr.cat-row td{pointer-events:auto}
+body.mes-fechado #current-month::after{content:" 🔒"}
 .mes-box{background:var(--sup);border:1px solid var(--bor);border-radius:var(--r);padding:16px 22px;box-shadow:var(--sombra);margin-bottom:16px}
 .mes-card{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
 .mes-card .mes-nome{font-size:20px;font-weight:700;letter-spacing:-.01em}
@@ -1042,9 +1053,11 @@ body[data-estilo="grafite"] nav button.tab-link.active{ border-bottom-color:var(
             </span>
         </div>
         <div class="header-actions">
-            <div class="month-nav" title="Mês de trabalho. Para mudar, use “Encerrar o mês” no Dashboard.">
-                <span class="mes-rotulo">Mês de trabalho</span>
+            <div class="month-nav" title="◀ ▶ para ver os meses fechados (somente leitura). O mês de trabalho só muda ao encerrar o mês.">
+                <button type="button" id="mes-ant" onclick="irMes(-1)" aria-label="Mês anterior" title="Mês anterior" disabled>◀</button>
+                <span class="mes-rotulo" id="mes-rotulo">Mês de trabalho</span>
                 <span id="current-month">—</span>
+                <button type="button" id="mes-prox" onclick="irMes(1)" aria-label="Próximo mês" title="Próximo mês" disabled>▶</button>
             </div>
             <button class="icon-btn fonte" id="btnFonteMenos" onclick="mudarFonte(-1)" title="Diminuir a letra — atalho −" aria-label="Diminuir a letra">A<small>−</small></button>
             <button class="icon-btn fonte" id="btnFonteMais" onclick="mudarFonte(1)" title="Aumentar a letra — atalho +" aria-label="Aumentar a letra">A<small>+</small></button>
@@ -1071,6 +1084,7 @@ body[data-estilo="grafite"] nav button.tab-link.active{ border-bottom-color:var(
 
 <!-- MAIN -->
 <main>
+    <div id="fechado-banner"></div>
     <div id="virada-banner"></div>
     <!-- DASHBOARD -->
     <section id="Dashboard" class="tab-content active">
@@ -1400,6 +1414,8 @@ const TABS = [
 //                      receita fixa vai para Receitas ou Locações conforme a categoria
 //   1.13.0 (24/11/2026) Linhas de categoria em faixa escura com letra branca (destaque por claridade, não por cor)
 //   1.12.0 (23/11/2026) Botões A− / A+ para diminuir/aumentar a letra (80% a 150%, lembra no aparelho)
+//   1.28.0 (19/12/2026) Encerrar o mês NÃO apaga mais: o mês fica guardado e FECHADO (somente leitura); setas ◀ ▶
+//                      para ver os meses fechados; Reabrir só o último mês fechado (digitando REABRIR)
 //   1.27.0 (16/12/2026) Patrimônio: linha PREVISTA (a receber / a retirar) que fica fora do saldo até ser efetivada;
 //                      botão ✔ Efetivar (total ou parcial), etiqueta ATRASADO, saldo projetado, Radar e Excel
 //   1.11.0 (23/11/2026) Patrimônio com rendimento mensal (em % ou em R$), rende por mês, taxa e totais;
@@ -1416,7 +1432,7 @@ const TABS = [
 //   1.5.0 (20/11/2026) Aparência: 4 estilos visuais (Padrão, Planilha, Windows, Grafite) — Config. ou botão 🎨
 //   1.4.0 (20/11/2026) Mês único de trabalho: sem setas de mês; o mês fica salvo no Sheets e só muda ao "Encerrar o mês"
 // ══════════════════════════════════════════════════════
-const APP_VERSAO = '1.27.0';
+const APP_VERSAO = '1.28.0';
 const APP_VERSAO_DATA = '16/12/2026';
 document.querySelectorAll('[data-versao]').forEach(el => {
     el.textContent = el.dataset.versao === 'longa'
@@ -1604,9 +1620,12 @@ function daysLeft() {
 // Calcula parcela atual / total para lançamentos recorrentes com fim definido
 function parcelaInfo(item, mk){
     if (!item || !item.recurring || !item.endMonthKey || GLOBAL_TYPES.includes(item.type)) return null;
+    // v1.28.0: parte fechada de uma recorrente dividida no encerramento: o fim real fica em parcFimKey
+    const fimReal = item.fechadoAte ? item.parcFimKey : item.endMonthKey;
+    if (!fimReal) return null;
     const startMk = item.origStartKey || item.baseMonthKey;
-    if (!/^\d{4}-\d{1,2}$/.test(startMk || '') || !/^\d{4}-\d{1,2}$/.test(item.endMonthKey || '')) return null;
-    const total = mkIdx(item.endMonthKey) - mkIdx(startMk) + 1;
+    if (!/^\d{4}-\d{1,2}$/.test(startMk || '') || !/^\d{4}-\d{1,2}$/.test(fimReal || '')) return null;
+    const total = mkIdx(fimReal) - mkIdx(startMk) + 1;
     const atual = mkIdx(mk) - mkIdx(startMk) + 1;
     if (total < 1 || atual < 1 || atual > total) return null;
     return { atual, total, ultima: atual === total };
@@ -1689,6 +1708,7 @@ function renderNota(){
     // Não sobrescreve enquanto o usuário digita no mesmo mês
     if (notaMesCarregado === mk && (notaAlterada || document.activeElement === ta)) return;
 
+    ta.readOnly = vendoFechado();
     const nota = buscarNota(mk);
     ta.value = nota ? (nota.text || '') : '';
     notaMesCarregado = mk;
@@ -1970,6 +1990,18 @@ function commit(mutateFn) {
         }
         const snapshot = JSON.parse(JSON.stringify(financialData));
         const catSnapshot = JSON.parse(JSON.stringify(categories));
+        // v1.28.0: vendo um mês fechado, só a configuração pode mudar (fonte, tema, reabrir…)
+        if (vendoFechado()) {
+            const teste = JSON.parse(JSON.stringify(financialData));
+            mutateFn(teste);
+            categories = JSON.parse(JSON.stringify(catSnapshot));
+            const semCfg = a => JSON.stringify(a.filter(i => i.type !== 'config'));
+            if (semCfg(teste) !== semCfg(snapshot)) {
+                toast(`${nomeMes(mkDe(currentDate))} está fechado: somente leitura. Volte ao mês de trabalho para alterar.`, 'error', 6000);
+                updateView();
+                return false;
+            }
+        }
         mutateFn(financialData);
         updateView();
         const ok = await saveToSheets();
@@ -2897,7 +2929,7 @@ const diaFixa = v => { const n = parseInt(v, 10); return n >= 1 && n <= 31 ? n :
 function propagarFixa(d, f, k, campos){
     const cfg = FX[k], mk = mkDe(currentDate);
     const res = { linhas: 0, valorPulado: 0 };
-    const lig = d.filter(x => x.fixaId === f.id && cfg.alvos.includes(x.type));
+    const lig = d.filter(x => x.fixaId === f.id && cfg.alvos.includes(x.type) && !itemFechado(x));   // meses fechados não mudam
     if (!lig.length) return res;
     lig.forEach(z => {
         if (campos.includes('description') && z.description !== f.description) { z.description = f.description; res.linhas++; }
@@ -3603,7 +3635,7 @@ async function tornarFixa(id){
 
     // Já é fixa → deixar de ser fixa (remove a fixa da aba Fixos; a linha continua como está)
     if (ligada) {
-        const outras = financialData.filter(d => d.fixaId === ligada.id && d.id !== item.id && cfg.alvos.includes(d.type)).length;
+        const outras = financialData.filter(d => d.fixaId === ligada.id && d.id !== item.id && cfg.alvos.includes(d.type) && !itemFechado(d)).length;
         if (!confirm(`"${item.description}" deixa de ser ${umNome}?\n\n`
             + `• A ${umNome} "${ligada.description}" (${fmt(ligada.value)}) sai da aba Fixos.\n`
             + `• Esta linha continua na aba ${cfg.aba}, ${item.recurring ? 'recorrente como hoje' : 'como está'}${outras ? ` (e ${outras} ${outras===1?'registro ligado':'registros ligados'} a ela também)` : ''}.\n\n`
@@ -3611,7 +3643,7 @@ async function tornarFixa(id){
         tornandoFixa = true;
         const ok = await commit(d => {
             const n = d.findIndex(x => x.id === ligada.id && x.type === cfg.tipo); if (n >= 0) d.splice(n, 1);
-            d.forEach(x => { if (x.fixaId === ligada.id) delete x.fixaId; });
+            d.forEach(x => { if (x.fixaId === ligada.id && !itemFechado(x)) delete x.fixaId; });
         });
         tornandoFixa = false;
         if (ok) toast(`Deixou de ser ${umNome}. A linha continua em ${cfg.aba}.`, 'success');
@@ -4741,6 +4773,77 @@ const mkIdx = mk => { const [y,m] = String(mk).split('-').map(Number); return y*
 const nomeMes = mk => { const [y,m] = mk.split('-').map(Number); const s = new Date(y,m,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'}); return s.charAt(0).toUpperCase()+s.slice(1); };
 const mkSoma = (mk, n) => { const i = mkIdx(mk) + n; return `${Math.floor(i/12)}-${((i%12)+12)%12}`; };
 
+var encerrando = false;
+// Registro de despesa/receita que só existe em meses já fechados (não pode mais mudar)
+const itemFechado = z => {
+    if (!z || !['despesa','receita'].includes(z.type) || !/^\d{4}-\d{1,2}$/.test(z.baseMonthKey || '')) return false;
+    const t = mkIdx(mesTrab());
+    return z.recurring ? !!z.endMonthKey && mkIdx(z.endMonthKey) < t : mkIdx(z.baseMonthKey) < t;
+};
+// v1.28.0: meses fechados ficam guardados (config.mesesFechados) e são somente leitura
+const mesTrab = () => { const s = (cfgGet() || {}).mesTrabalho; return /^\d{4}-\d{1,2}$/.test(s || '') ? s : mkDe(currentDate); };
+const mesesFechados = () => { const l = (cfgGet() || {}).mesesFechados; return Array.isArray(l) ? l.filter(x => /^\d{4}-\d{1,2}$/.test(x)).sort((a, b) => mkIdx(a) - mkIdx(b)) : []; };
+const vendoFechado = () => !encerrando && typeof currentDate !== 'undefined' && !!cfgGet() && mkDe(currentDate) !== mesTrab();
+const mesesNavegaveis = () => { const t = mesTrab(); return [...new Set([...mesesFechados().filter(x => mkIdx(x) < mkIdx(t)), t])].sort((a, b) => mkIdx(a) - mkIdx(b)); };
+async function irMes(dir){
+    if (!dataLoaded) return;
+    const lista = mesesNavegaveis(), atual = mkIdx(mkDe(currentDate));
+    const alvo = dir < 0 ? [...lista].reverse().find(x => mkIdx(x) < atual) : lista.find(x => mkIdx(x) > atual);
+    if (!alvo) return;
+    if (notaAlterada) await salvarNota(true);
+    irParaMes(alvo);
+}
+function irParaMes(mk){
+    const [y, m] = mk.split('-').map(Number);
+    currentDate = new Date(y, m, 1);
+    notaMesCarregado = null;
+    updateMonthDisplay();
+}
+function voltarMesTrabalho(){ irParaMes(mesTrab()); }
+function renderNavMes(){
+    const lista = mesesNavegaveis(), atual = mkIdx(mkDe(currentDate)), fechado = dataLoaded && vendoFechado();
+    const a = $('mes-ant'), p = $('mes-prox');
+    if (a) a.disabled = !dataLoaded || !lista.some(x => mkIdx(x) < atual);
+    if (p) p.disabled = !dataLoaded || !lista.some(x => mkIdx(x) > atual);
+    const r = $('mes-rotulo'); if (r) r.textContent = fechado ? 'Mês fechado' : 'Mês de trabalho';
+    document.body.classList.toggle('mes-fechado', fechado);
+    const b = $('fechado-banner');
+    if (b) {
+        b.classList.toggle('show', fechado);
+        if (fechado) {
+            const mk = mkDe(currentDate), ult = mesesFechados().slice(-1)[0];
+            b.innerHTML = `<span><strong>🔒 ${nomeMes(mk)} · mês fechado</strong> — somente leitura: dá para ver tudo, mas não lançar, editar nem excluir.</span>
+                <span class="fb-acoes">${mk === ult ? `<button class="btn btn-ghost" onclick="reabrirMes()">Reabrir ${nomeMes(mk).split(' ')[0]}</button>` : ''}
+                <button class="btn btn-primary" onclick="voltarMesTrabalho()">Voltar para ${nomeMes(mesTrab())} →</button></span>`;
+        } else b.innerHTML = '';
+    }
+    const ta = $('notas-texto'); if (ta) ta.readOnly = fechado;
+}
+let reabrindo = false;
+async function reabrirMes(){
+    if (reabrindo) return;
+    if (!dataLoaded) return toast('Aguarde os dados do Sheets carregarem.', 'error');
+    const mk = mkDe(currentDate), fech = mesesFechados(), ult = fech.slice(-1)[0], trab = mesTrab();
+    if (mk !== ult) return toast('Só o último mês fechado pode ser reaberto.', 'error');
+    const resp = prompt(`REABRIR ${nomeMes(mk).toUpperCase()}\n\n`
+        + `• ${nomeMes(mk)} volta a ser o mês de trabalho e pode ser alterado de novo.\n`
+        + `• O que você já lançou em ${nomeMes(trab)} continua guardado e volta a aparecer quando encerrar ${nomeMes(mk).split(' ')[0]} de novo.\n`
+        + `• Os outros meses fechados continuam trancados.\n\nPara confirmar, digite REABRIR:`);
+    if (resp === null) return;
+    if (resp.trim().toUpperCase() !== 'REABRIR') return toast('Reabertura cancelada: a palavra digitada não foi REABRIR.', 'info', 6000);
+    reabrindo = true;
+    const ok = await commit(d => {
+        let cfg = d.find(i => i.type === 'config');
+        if (!cfg) { cfg = { id:'config', type:'config' }; d.push(cfg); }
+        cfg.mesesFechados = (cfg.mesesFechados || []).filter(x => x !== mk);
+        cfg.mesTrabalho = mk;
+    });
+    reabrindo = false;
+    if (!ok) return;
+    irParaMes(mk);
+    toast(`${nomeMes(mk)} reaberto: voltou a ser o mês de trabalho.`, 'success', 7000);
+}
+
 // Carrega o mês salvo (chamada depois de ler o Sheets)
 function aplicarMesTrabalho(){
     const salvo = (cfgGet() || {}).mesTrabalho;
@@ -4785,6 +4888,40 @@ function abertosAte(mk){
 // Limpa tudo do mês encerrado (e de antes): apaga avulsos e anotações; nas
 // recorrentes, apaga o histórico e passa o início para o mês novo; recorrente
 // que já terminou é apagada. Dívidas, patrimônio e contas não são tocados.
+// v1.28.0: ao encerrar, cada recorrente que continua é dividida em duas: a parte até o mês
+// encerrado (fica guardada e fechada) e a continuação a partir do mês novo (é a que você edita).
+// Assim, mudar valor, nome ou excluir a recorrente depois não altera os meses fechados.
+function dividirRecorrentes(d, mk, prox){
+    const lim = mkIdx(mk);
+    const ate = a => (a || []).filter(x => /^\d{4}-\d{1,2}$/.test(x) && mkIdx(x) <= lim);
+    const depois = a => (a || []).filter(x => /^\d{4}-\d{1,2}$/.test(x) && mkIdx(x) > lim);
+    const corta = (p, f) => { if (!p) return undefined; const o = {}; Object.keys(p).forEach(k => { if (f(k)) o[k] = p[k]; }); return Object.keys(o).length ? o : undefined; };
+    const novos = [];
+    d.forEach(i => {
+        if (!['despesa','receita'].includes(i.type) || !i.recurring || !/^\d{4}-\d{1,2}$/.test(i.baseMonthKey || '')) return;
+        if (mkIdx(i.baseMonthKey) > lim) return;                                // começa depois: nada a dividir
+        if (i.endMonthKey && mkIdx(i.endMonthKey) <= lim) return;               // já acabou: fica como está
+        const n = JSON.parse(JSON.stringify(i));
+        n.id = `${i.id}_c${prox.replace('-', '_')}`;
+        if (d.some(x => x.id === n.id)) n.id += '_' + Math.random().toString(36).slice(2, 6);
+        n.baseMonthKey = prox;
+        if (i.endMonthKey) n.origStartKey = i.origStartKey || i.baseMonthKey;   // mantém a contagem das parcelas
+        n.paidMonths = depois(i.paidMonths);
+        const sk = depois(i.skipMonths); if (sk.length) n.skipMonths = sk; else delete n.skipMonths;
+        const pn = corta(i.partials, k => mkIdx(k) > lim); if (pn) n.partials = pn; else delete n.partials;
+        delete n.fechadoAte; delete n.parcFimKey;
+        n.contDe = i.id;
+        // parte fechada
+        if (i.endMonthKey) { i.parcFimKey = i.endMonthKey; if (!i.origStartKey) i.origStartKey = i.baseMonthKey; }
+        i.endMonthKey = mk; i.fechadoAte = mk;
+        i.paidMonths = ate(i.paidMonths);
+        const sv = ate(i.skipMonths); if (sv.length) i.skipMonths = sv; else delete i.skipMonths;
+        const pv = corta(i.partials, k => mkIdx(k) <= lim); if (pv) i.partials = pv; else delete i.partials;
+        novos.push(n);
+    });
+    novos.forEach(n => d.push(n));
+    return novos.length;
+}
 function limparAte(d, mk, prox){
     const lim = mkIdx(mk);
     const antigo = k => /^\d{4}-\d{1,2}$/.test(k || '') && mkIdx(k) <= lim;
@@ -4801,27 +4938,22 @@ function limparAte(d, mk, prox){
     }
 }
 
-let encerrando = false;
 async function encerrarMes(){
     if (encerrando) return;
     if (!dataLoaded) return toast('Não é possível encerrar: os dados ainda não foram carregados do Sheets.', 'error', 8000);
-    const mk = mkDe(currentDate), prox = mkSoma(mk, 1), mes = nomeMes(mk).split(' ')[0];
+    if (vendoFechado()) voltarMesTrabalho();
+    const mk = mesTrab(), prox = mkSoma(mk, 1), mes = nomeMes(mk).split(' ')[0];
     const abertos = abertosAte(mk);
     if (abertos.length) {
         const lista = abertos.slice(0, 6).map(a => `• ${a.i.description} — ${fmt(a.sd)}${a.m !== mk ? ` (${nomeMes(a.m)})` : ''}`).join('\n');
         alert(`Ainda não dá para encerrar ${mes}.\n\nHá ${abertos.length} ${abertos.length===1?'lançamento em aberto':'lançamentos em aberto'}:\n${lista}${abertos.length > 6 ? `\n… e mais ${abertos.length - 6}` : ''}\n\nQuite ou exclua os lançamentos em aberto e tente de novo.`);
         return;
     }
-    // Conta o que vai sumir, para mostrar antes
-    const copia = JSON.parse(JSON.stringify(financialData));
-    const antes = copia.filter(i => ['despesa','receita','nota'].includes(i.type)).length;
-    limparAte(copia, mk, prox);
-    const depois = copia.filter(i => ['despesa','receita','nota'].includes(i.type)).length;
-    const recs = copia.filter(i => i.recurring && ['despesa','receita'].includes(i.type)).length;
     const futuro = mkIdx(prox) > mkIdx(mkDe(new Date()));
-    const resp = prompt(`ENCERRAR ${nomeMes(mk).toUpperCase()} — NÃO TEM VOLTA\n\n`
-        + `• ${antes - depois} ${antes - depois === 1 ? 'registro será APAGADO' : 'registros serão APAGADOS'} (lançamentos pagos/recebidos e anotações de ${mes} e meses anteriores).\n`
-        + `• ${recs} ${recs === 1 ? 'lançamento recorrente continua' : 'lançamentos recorrentes continuam'} em ${nomeMes(prox)}, sem o histórico.\n`
+    const resp = prompt(`ENCERRAR ${nomeMes(mk).toUpperCase()}\n\n`
+        + `• ${nomeMes(mk)} fica GUARDADO e FECHADO: dá para ver pelas setas ◀ ▶, mas não alterar.\n`
+        + `• Nada é apagado. Os lançamentos recorrentes continuam em ${nomeMes(prox)}.\n`
+        + `• Só o último mês fechado pode ser reaberto (digitando REABRIR).\n`
         + `• Dívidas, patrimônio, despesas e receitas fixas e contas bancárias não mudam.`
         + (futuro ? `\n\nAtenção: ${nomeMes(prox)} ainda não começou no calendário.` : '')
         + `\n\nPara confirmar, digite ENCERRAR:`);
@@ -4844,9 +4976,10 @@ async function encerrarMes(){
         const hIdx = d.findIndex(i => i.type === 'historico' && i.baseMonthKey === mk);
         const hItem = { id: `hist_${mk}`, type: 'historico', baseMonthKey: mk, description: nomeMes(mk), rec: recH, desp: despH, diarios: diarH, saldo: salH, bancos: bancosH };
         if (hIdx > -1) d[hIdx] = hItem; else d.push(hItem);
-        limparAte(d, mk, prox);
         let cfg = d.find(i => i.type === 'config');
         if (!cfg) { cfg = { id:'config', type:'config' }; d.push(cfg); }
+        cfg.mesesFechados = [...new Set([...(cfg.mesesFechados || []), mk])];
+        dividirRecorrentes(d, mk, prox);
         cfg.mesTrabalho = prox;
     });
     hideLoading();
@@ -4854,11 +4987,12 @@ async function encerrarMes(){
     if (!ok) { currentDate = anterior; updateMonthDisplay(); return; }
     notaMesCarregado = null;
     updateMonthDisplay();
-    toast(`${mes} encerrado e apagado. Agora você está em ${nomeMes(prox)}.`, 'success', 7000);
+    toast(`${mes} encerrado e guardado (fechado). Agora você está em ${nomeMes(prox)}. Use ◀ para ver ${mes}.`, 'success', 8000);
 }
 
 function renderMesTrabalho(){
-    const mk = mkDe(currentDate), hoje = mkDe(new Date());
+    renderNavMes();
+    const mk = dataLoaded ? mesTrab() : mkDe(currentDate), hoje = mkDe(new Date());
     const atras = mkIdx(hoje) - mkIdx(mk);
     const p = pendenciasDoMes(mk);
     const cfgM = $('cfg-mes'); if (cfgM) cfgM.textContent = nomeMes(mk);
@@ -4870,7 +5004,7 @@ function renderMesTrabalho(){
     </div>`;
     const b = $('virada-banner');
     if (b) {
-        const mostra = dataLoaded && atras > 0;
+        const mostra = dataLoaded && atras > 0 && !vendoFechado();
         b.classList.toggle('show', mostra);
         if (mostra) b.innerHTML = `<span><strong>${nomeMes(mk).split(' ')[0]} já terminou no calendário.</strong> Quando tudo estiver quitado, encerre para passar a ${nomeMes(mkSoma(mk,1)).split(' ')[0].toLowerCase()}.${atras > 1 ? ` O calendário está ${atras} meses à frente.` : ''}</span>
             <button class="btn btn-primary" onclick="encerrarMes()">Encerrar ${nomeMes(mk).split(' ')[0]}</button>`;
