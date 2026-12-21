@@ -288,6 +288,13 @@ tbody tr:hover td{background:var(--hov)}
 .row-paid td{color:var(--mut);background:var(--sup2);opacity:.42}
 .row-paid:hover td{background:var(--hov);opacity:.9}
 .row-paid.row-starred td{opacity:.6}
+.row-nr td{background:repeating-linear-gradient(135deg,transparent 0 7px,rgba(128,128,128,.10) 7px 9px);color:var(--mut)}
+.row-nr td.col-tot .nr-val{text-decoration:line-through;text-decoration-thickness:2px}
+.nr-tag{display:inline-block;margin-left:6px;padding:1px 7px;border:2px solid currentColor;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.02em;white-space:nowrap;vertical-align:1px}
+.nr-obs{display:block;font-size:12px;font-style:italic;margin:2px 0 0 0;color:var(--mut)}
+.mark-nr{font-weight:900}
+.btn-nr{background:var(--sup);border:1.5px solid var(--bor);color:var(--mut)}
+.btn-nr.ativo{border-color:var(--danger);color:var(--danger);border-width:2px}
 .row-starred td{background:var(--acc-soft);font-weight:600}
 .row-starred td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
 .row-starred:hover td{background:var(--acc-soft)}
@@ -438,11 +445,11 @@ span.cell-edit{display:inline-block;padding:1px 5px;margin:-1px -5px}
 #blocked-banner button{margin-left:10px;padding:5px 13px;border:none;border-radius:8px;background:var(--sup);color:var(--perigo);font-weight:700}
 
 /* ── Modais ── */
-#setup-wizard,#modal-recorrente,#modal-parcial,#modal-excluir,#modal-enviar,#modal-sigilo,#modal-cc,#modal-efetivar{position:fixed;inset:0;background:rgba(10,14,20,.55);backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px;z-index:9990}
+#setup-wizard,#modal-recorrente,#modal-parcial,#modal-excluir,#modal-enviar,#modal-sigilo,#modal-cc,#modal-efetivar,#modal-nr{position:fixed;inset:0;background:rgba(10,14,20,.55);backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px;z-index:9990}
 #modal-recorrente{z-index:9995}
 #modal-parcial{z-index:9996}
 #modal-excluir{z-index:9995}
-#setup-wizard.hidden,#modal-recorrente.hidden,#modal-parcial.hidden,#modal-excluir.hidden,#modal-enviar.hidden,#modal-sigilo.hidden,#modal-cc.hidden,#modal-efetivar.hidden{display:none}
+#setup-wizard.hidden,#modal-recorrente.hidden,#modal-parcial.hidden,#modal-excluir.hidden,#modal-enviar.hidden,#modal-sigilo.hidden,#modal-cc.hidden,#modal-efetivar.hidden,#modal-nr.hidden{display:none}
 #modal-sigilo{z-index:9998}
 #modal-enviar{z-index:9996}
 #enviar-card{max-width:640px}
@@ -702,7 +709,7 @@ body[data-estilo="grafite"] nav button.tab-link.active{ border-bottom-color:var(
   .fx-acoes .filter-btn { flex: 1; text-align: center; justify-content: center; }
 
   /* Modais no estilo bottom-sheet / toque confortável */
-  #modal-recorrente, #modal-parcial, #modal-excluir, #modal-enviar, #modal-sigilo, #modal-cc, #modal-efetivar, #setup-wizard { padding: 10px; align-items: end; }
+  #modal-recorrente, #modal-parcial, #modal-excluir, #modal-enviar, #modal-sigilo, #modal-cc, #modal-efetivar, #modal-nr, #setup-wizard { padding: 10px; align-items: end; }
   .modal-card, .wizard-card { border-radius: 18px 18px 14px 14px; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); max-width: 100%; }
   .modal-btns .btn { min-height: 46px; font-size: 15px; }
   .parc-info { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -791,6 +798,10 @@ body[data-estilo="grafite"] nav button.tab-link.active{ border-bottom-color:var(
     text-transform: uppercase; letter-spacing: .04em; color: var(--mut); margin-bottom: 2px;
   }
   table.tbl-lanc td.col-acoes { grid-column: 1 / -1; grid-row: 3; padding-top: 2px; }
+  table.tbl-lanc tr.row-nr td { background: none; }
+  table.tbl-lanc tr.row-nr { background: repeating-linear-gradient(135deg,transparent 0 7px,rgba(128,128,128,.10) 7px 9px) !important; }
+  table.tbl-lanc tr.row-nr .mark-nr { display: none; }
+  table.tbl-lanc tr.row-nr td.col-chk { visibility: hidden; }
   table.tbl-lanc td.col-acoes > div { justify-content: flex-end; gap: 8px !important; }
   table.tbl-lanc td.col-acoes .btn-sm {
     width: auto; min-width: 44px; height: 36px; padding: 0 12px;
@@ -984,6 +995,20 @@ body[data-estilo="grafite"] nav button.tab-link.active{ border-bottom-color:var(
         <div class="modal-btns" style="margin-top:14px;">
             <button class="btn btn-ghost" onclick="ccFecharModal()">Agora não</button>
             <button class="btn btn-primary" id="cc-modal-ok" onclick="ccConverterAgora()">Baixar backup e converter</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL NÃO REALIZADA v1.29.0 -->
+<div id="modal-nr" class="hidden" onclick="if(event.target===this)fecharNR()">
+    <div class="modal-card" style="max-width:440px;">
+        <h3 id="nr-titulo">Marcar como não realizada</h3>
+        <p id="nr-sub" style="margin:4px 0 8px;font-size:14px;line-height:1.5;"></p>
+        <p id="nr-info" style="margin:0 0 12px;font-size:13.5px;line-height:1.5;"></p>
+        <div class="form-field"><label>Motivo (opcional)</label><input id="nr-obs" maxlength="200" placeholder="Ex.: inquilino saiu, viagem cancelada" onkeydown="if(event.key==='Enter')salvarNR()"></div>
+        <div class="modal-btns" style="margin-top:14px;">
+            <button class="btn btn-ghost" onclick="fecharNR()">Cancelar</button>
+            <button class="btn btn-primary" id="nr-ok" onclick="salvarNR()">🚫 Marcar não realizada</button>
         </div>
     </div>
 </div>
@@ -1414,6 +1439,8 @@ const TABS = [
 //                      receita fixa vai para Receitas ou Locações conforme a categoria
 //   1.13.0 (24/11/2026) Linhas de categoria em faixa escura com letra branca (destaque por claridade, não por cor)
 //   1.12.0 (23/11/2026) Botões A− / A+ para diminuir/aumentar a letra (80% a 150%, lembra no aparelho)
+//   1.29.0 (21/12/2026) Despesas/Receitas: 🚫 marcar como NÃO REALIZADA (só naquele mês, com motivo); com parciais,
+//                      encerra o restante; fica na lista, fora dos totais; filtro para mostrar/ocultar
 //   1.28.1 (21/12/2026) Despesas e Receitas: coluna Descrição mais larga (45%); Total, Pago e A Pagar com a mesma largura
 //   1.28.0 (19/12/2026) Encerrar o mês NÃO apaga mais: o mês fica guardado e FECHADO (somente leitura); setas ◀ ▶
 //                      para ver os meses fechados; Reabrir só o último mês fechado (digitando REABRIR)
@@ -1433,7 +1460,7 @@ const TABS = [
 //   1.5.0 (20/11/2026) Aparência: 4 estilos visuais (Padrão, Planilha, Windows, Grafite) — Config. ou botão 🎨
 //   1.4.0 (20/11/2026) Mês único de trabalho: sem setas de mês; o mês fica salvo no Sheets e só muda ao "Encerrar o mês"
 // ══════════════════════════════════════════════════════
-const APP_VERSAO = '1.28.1';
+const APP_VERSAO = '1.29.0';
 const APP_VERSAO_DATA = '21/12/2026';
 document.querySelectorAll('[data-versao]').forEach(el => {
     el.textContent = el.dataset.versao === 'longa'
@@ -1640,6 +1667,7 @@ function parcelaBadge(item, mk){
 function itemRow(item, cc, mk, tipo){
     const [vy, vm] = mk.split('-').map(Number);
     const venc = vencNoMes(item, vy, vm);
+    if (item.nr) return itemRowNR(item, cc, mk, tipo);
     const starred  = item.starred ? 'row-starred' : '';
     const base     = item.paid ? `row-paid ${cc}` : cc;
     const rowClass = [base, starred].filter(Boolean).join(' ').trim();
@@ -1671,7 +1699,34 @@ function itemRow(item, cc, mk, tipo){
         <td class="col-acoes"><div style="display:flex;gap:4px;">
             ${temParc?`<button class="btn btn-warning btn-sm" onclick="abrirParcial('${item.id}','${mk}')" title="${inc?'Receber parte':'Pagar parte'} / histórico de parciais">½</button>`:''}
             ${fixaBtn}
+            ${podeFixa && !item.paid ? `<button class="btn btn-sm btn-nr" onclick="abrirNR('${item.id}','${mk}')" title="Marcar como não realizada (só neste mês)" aria-label="Não realizada">🚫</button>` : ''}
             <button class="btn btn-warning btn-sm" onclick="editEntry('${item.id}','${tipo}')" title="Editar">✎</button>
+            <button class="btn btn-danger btn-sm"  onclick="deleteEntry('${item.id}')" title="Excluir">×</button>
+        </div></td></tr>`;
+}
+// v1.29.0: linha NÃO REALIZADA — continua na lista, valor riscado, fora dos totais
+function itemRowNR(item, cc, mk, tipo){
+    const [vy, vm] = mk.split('-').map(Number);
+    const venc = vencNoMes(item, vy, vm);
+    const inc  = tipo === 'receita';
+    const fixaLig = fixaDaLinha(item);
+    const fixaTag = fixaLig ? `<span class="fixa-tag" title="Ligada à ${inc?'receita':'despesa'} fixa “${escH(fixaLig.description)}” (aba Fixos)">FIXA</span>` : '';
+    const parcTxt = item.parc > 0 ? ` · ${inc?'recebido':'pago'} ${fmt(item.parc)}, não realizado ${fmt(item.vNr)}` : '';
+    return `<tr class="row-nr ${cc}${item.starred ? ' row-starred' : ''}">
+        <td class="col-chk"><input type="checkbox" disabled title="Não realizada: desfaça a marcação para poder quitar"></td>
+        <td class="col-desc">
+            <span class="status-mark mark-nr" title="Não realizada">⊘</span>
+            <button class="star-btn ${item.starred?'active':''}" onclick="toggleStar('${item.id}')" title="${item.starred?'Remover destaque':'Destacar'}">◈</button>
+            <span>${escH(item.description)}</span>${fixaTag}${parcelaBadge(item, mk)}<span class="nr-tag" title="Não realizada neste mês${parcTxt}">NÃO REALIZADA</span>
+            ${item.nrObs || parcTxt ? `<span class="nr-obs">${item.nrObs ? 'Motivo: ' + escH(item.nrObs) : ''}${item.nrObs && parcTxt ? ' · ' : ''}${parcTxt ? parcTxt.slice(3) : ''}</span>` : ''}
+        </td>
+        <td class="col-venc" style="white-space:nowrap;" data-label="Venc.">${fmtVenc(venc)}</td>
+        <td class="num-cell col-tot" data-label="Total" title="Fora dos totais"><span class="nr-val">${fmt(item.value)}</span></td>
+        <td class="num-cell col-pago" data-label="${inc?'Recebido':'Pago'}">${fmt(item.vPaid)}</td>
+        <td class="num-cell col-aberto" data-label="${inc?'A Receber':'A Pagar'}">—</td>
+        <td class="col-acoes"><div style="display:flex;gap:4px;">
+            <button class="btn btn-sm btn-nr ativo" onclick="desfazerNR('${item.id}','${mk}')" title="Desfazer: volta a valer neste mês" aria-label="Desfazer não realizada">↺</button>
+            <button class="btn btn-warning btn-sm" onclick="abrirNR('${item.id}','${mk}')" title="Editar o motivo">✎</button>
             <button class="btn btn-danger btn-sm"  onclick="deleteEntry('${item.id}')" title="Excluir">×</button>
         </div></td></tr>`;
 }
@@ -1805,9 +1860,18 @@ function fmtVenc(iso){
     return `${dd}/${mm}`;
 }
 
+let ocultarNR = { despesa:false, receita:false };
+function toggleOcultarNR(type){
+    ocultarNR[type] = !ocultarNR[type];
+    const b = $(`btn-nrocultar-${type}`);
+    if (b) { b.classList.toggle('active', ocultarNR[type]); b.textContent = ocultarNR[type] ? 'Mostrar não realizadas' : 'Ocultar não realizadas'; }
+    if (ocultarNR[type] && tabFilters[type] === 'naoreal') setFilter(type, 'all'); else updateView();
+}
 function matchesFilter(item, filter){
-    if(filter==='paid')    return !!item.paid;
-    if(filter==='open')    return !item.paid;
+    if(item.nr && filter!=='naoreal' && ocultarNR[item.type]) return false;
+    if(filter==='naoreal') return !!item.nr;
+    if(filter==='paid')    return !!item.paid && !item.nr;
+    if(filter==='open')    return !item.paid && !item.nr;
     if(filter==='starred') return !!item.starred;
     return true; // 'all'
 }
@@ -2573,6 +2637,7 @@ async function toggleStar(id) {
 async function togglePaid(id, mk) {
     const atual = financialData.find(x => x.id === id);
     if (!atual) return;
+    if (naoReal(atual, mk)) { toast('Está como NÃO REALIZADA neste mês. Desfaça (↺) para poder quitar.', 'info', 6000); updateView(); return; }
     const estavaPago = estaQuitado(atual, mk);
     const nParc = parcList(atual, mk).length;
     // Desmarcar algo quitado que tem parciais: os parciais daquele mês são apagados
@@ -2607,13 +2672,21 @@ const parcKey  = (item, mk) => GLOBAL_TYPES.includes(item.type) ? 'global' : mk;
 const parcList = (item, mk) => (item && item.partials && item.partials[parcKey(item, mk)]) || [];
 const parcSoma = (item, mk) => r2(parcList(item, mk).reduce((s,p) => s + Number(p.valor||0), 0));
 const estaQuitado = (item, mk) => GLOBAL_TYPES.includes(item.type) ? !!item.paid : !!item.paidMonths?.includes(mk);
+// v1.29.0: não realizada no mês (só despesa/receita; vale só para aquele mês)
+const naoReal = (item, mk) => !!item && ['despesa','receita'].includes(item.type) && !!(item.naoReal && item.naoReal[mk]);
+// Valor que conta no mês: não realizada = só o que já foi pago/recebido em parciais
+const valEm = (item, mk) => naoReal(item, mk) ? Math.min(parcSoma(item, mk), Number(item.value)||0) : (Number(item.value)||0);
 // Saldo em aberto no mês (nunca negativo)
-const saldoEm = (item, mk) => estaQuitado(item, mk) ? 0 : Math.max(0, r2(item.value - parcSoma(item, mk)));
+const saldoEm = (item, mk) => (estaQuitado(item, mk) || naoReal(item, mk)) ? 0 : Math.max(0, r2(item.value - parcSoma(item, mk)));
 // Valores da linha: quitado = tudo pago; senão, pago = soma dos parciais
 function calcPago(item, mk){
+    if (naoReal(item, mk)) {
+        const parc = Math.min(parcSoma(item, mk), Number(item.value)||0);
+        return { paid:false, parc, vPaid:parc, vOpen:0, nr:true, vTot:parc, vNr:r2((Number(item.value)||0) - parc), nrObs:(item.naoReal[mk] && item.naoReal[mk].obs) || '' };
+    }
     const paid = estaQuitado(item, mk);
     const parc = paid ? 0 : Math.min(parcSoma(item, mk), Number(item.value)||0);
-    return { paid, parc, vPaid: paid ? item.value : parc, vOpen: paid ? 0 : Math.max(0, r2(item.value - parc)) };
+    return { paid, parc, vPaid: paid ? item.value : parc, vOpen: paid ? 0 : Math.max(0, r2(item.value - parc)), nr:false, vTot:Number(item.value)||0, vNr:0, nrObs:'' };
 }
 function quitarItem(i, mk){
     if (GLOBAL_TYPES.includes(i.type)) { i.paid = true; return; }
@@ -2627,12 +2700,16 @@ function reabrirItem(i, mk){
 // Copia os parciais de um mês para um lançamento novo (edição "só este mês"/"daqui pra frente")
 function copiarParciais(orig, mk){
     const l = orig && orig.partials && orig.partials[mk];
-    return l && l.length ? { partials: { [mk]: JSON.parse(JSON.stringify(l)) } } : {};
+    const o = l && l.length ? { partials: { [mk]: JSON.parse(JSON.stringify(l)) } } : {};
+    const nr = orig && orig.naoReal && orig.naoReal[mk];
+    if (nr) o.naoReal = { [mk]: JSON.parse(JSON.stringify(nr)) };   // v1.29.0: a marcação acompanha o mês
+    return o;
 }
 
 let parcCtx = null;   // { id, mk } do lançamento aberto na janela
 function abrirParcial(id, mk){
-    if (!financialData.find(x => x.id === id)) return;
+    const it = financialData.find(x => x.id === id); if (!it) return;
+    if (naoReal(it, mk)) return toast('Está como NÃO REALIZADA neste mês. Desfaça (↺) para registrar parciais.', 'info', 6000);
     parcCtx = { id, mk };
     renderParcial();
     $('modal-parcial').classList.remove('hidden');
@@ -3392,6 +3469,53 @@ async function ccTogglePrev(gi){
     if (ok) toast(virar ? `"${cat}" virou previsão (fora do total).` : `"${cat}" voltou a contar no total.`, 'success', 3000);
 }
 
+// ─── Não realizada (v1.29.0) ───
+let nrCtx = null;
+function abrirNR(id, mk){
+    const i = financialData.find(x => x.id === id && ['despesa','receita'].includes(x.type)); if (!i) return;
+    if (estaQuitado(i, mk)) return toast('Já está quitada neste mês: desmarque antes, se ela não aconteceu.', 'info', 6000);
+    nrCtx = { id, mk };
+    const inc = i.type === 'receita', ja = naoReal(i, mk), parc = Math.min(parcSoma(i, mk), Number(i.value)||0);
+    $('nr-titulo').textContent = ja ? 'Motivo da não realização' : `Marcar como não realizada`;
+    $('nr-sub').innerHTML = `<strong>${escH(i.description)}</strong> · ${fmt(i.value)} · ${nomeMes(mk)}`;
+    $('nr-info').innerHTML = parc > 0
+        ? `Já ${inc ? 'recebido' : 'pago'}: <strong>${fmt(parc)}</strong> (continua contando).<br>O restante, <strong>${fmt(r2(i.value - parc))}</strong>, fica como não realizado.`
+        : `A linha continua na lista, mas o valor sai dos totais deste mês.${i.recurring ? '<br>Vale só para este mês: nos próximos, ela segue normal.' : ''}${fixaDaLinha(i) ? '<br>A despesa/receita fixa não muda.' : ''}`;
+    $('nr-obs').value = ja ? (i.naoReal[mk].obs || '') : '';
+    $('nr-ok').textContent = ja ? 'Salvar motivo' : (parc > 0 ? '🚫 Encerrar o restante' : '🚫 Marcar não realizada');
+    $('modal-nr').classList.remove('hidden');
+    setTimeout(() => $('nr-obs')?.focus(), 60);
+}
+function fecharNR(){ nrCtx = null; $('modal-nr').classList.add('hidden'); }
+let nrSalvando = false;
+async function salvarNR(){
+    if (nrSalvando || !nrCtx) return;
+    if (!dataLoaded) return toast('Aguarde os dados do Sheets carregarem.', 'error');
+    const { id, mk } = nrCtx, obs = $('nr-obs').value.trim().slice(0, 200);
+    const i0 = financialData.find(x => x.id === id); if (!i0) return fecharNR();
+    const ja = naoReal(i0, mk);
+    nrSalvando = true;
+    const ok = await commit(d => {
+        const i = d.find(x => x.id === id); if (!i || estaQuitado(i, mk)) return;
+        if (!i.naoReal) i.naoReal = {};
+        i.naoReal[mk] = { obs, em: hojeISO() };
+    });
+    nrSalvando = false;
+    if (!ok) return;
+    fecharNR();
+    toast(ja ? 'Motivo salvo.' : `Marcada como não realizada em ${nomeMes(mk).split(' ')[0]}: fora dos totais.`, 'success', 6000);
+}
+async function desfazerNR(id, mk){
+    const i0 = financialData.find(x => x.id === id); if (!i0 || !naoReal(i0, mk)) return;
+    if (!confirm(`"${i0.description}" volta a valer em ${nomeMes(mk)}?\n\nEla volta para os totais${parcSoma(i0, mk) > 0 ? ' com o restante em aberto' : ' como em aberto'}.`)) return;
+    const ok = await commit(d => {
+        const i = d.find(x => x.id === id); if (!i || !i.naoReal) return;
+        delete i.naoReal[mk];
+        if (!Object.keys(i.naoReal).length) delete i.naoReal;
+    });
+    if (ok) toast('Voltou a valer neste mês.', 'success');
+}
+
 // ─── Efetivar linha prevista (v1.27.0) ───
 let ccEfId = null;
 function ccEfetivar(id){
@@ -3997,25 +4121,28 @@ function updateView() {
         // Somatório da faixa de resumo: considera apenas o que o filtro exibe
         const visible={total:0,pago:0,aPagar:0};
         const groups={};
+        let nrTot=0, nrN=0;
         typeData.forEach(item=>{
             if(!groups[item.category]) groups[item.category]={total:0,aPagar:0,pago:0,items:[]};
-            const {paid,vOpen,vPaid,parc}=calcPago(item,mk);
-            groups[item.category].items.push({...item,paid,vOpen,vPaid,parc});
-            groups[item.category].total+=item.value;
+            const st=calcPago(item,mk), {paid,vOpen,vPaid,parc,vTot}=st;
+            groups[item.category].items.push({...item,...st});
+            groups[item.category].total+=vTot;
             groups[item.category].aPagar+=vOpen;
             groups[item.category].pago+=vPaid;
+            if(st.nr){ nrTot+=st.vNr; nrN++; }
             // metrics = totais do mês (usado pelo Dashboard, nunca filtrado)
-            metrics[tab.type].total+=item.value;
+            metrics[tab.type].total+=vTot;
             metrics[tab.type].pago+=vPaid;
             metrics[tab.type].aPagar+=vOpen;
             // visible = somente os itens que o filtro atual exibe
-            if(matchesFilter({...item,paid},filter)){
-                visible.total+=item.value;
+            if(matchesFilter({...item,paid,nr:st.nr},filter)){
+                visible.total+=vTot;
                 visible.pago+=vPaid;
                 visible.aPagar+=vOpen;
             }
         });
         const el=id=>document.getElementById(id);
+        if(el(`sum-nr-${tab.type}`)){ el(`sum-nr-${tab.type}`).textContent=`${fmt(r2(nrTot))} (${nrN})`; el(`sum-nr-wrap-${tab.type}`).style.display=nrN?'':'none'; }
         if(el(`sum-total-${tab.type}`)) el(`sum-total-${tab.type}`).textContent=fmt(visible.total);
         if(el(`sum-pago-${tab.type}`))  el(`sum-pago-${tab.type}`).textContent=fmt(visible.pago);
         if(el(`sum-aberto-${tab.type}`))el(`sum-aberto-${tab.type}`).textContent=fmt(visible.aPagar);
@@ -4051,8 +4178,7 @@ function updateView() {
         } else {
             // Modo lista simples: só os lançamentos ordenados por vencimento
             typeData.slice().sort(cmpVenc).forEach(item=>{
-                const {paid,vOpen,vPaid,parc} = calcPago(item, mk);
-                const full  = {...item, paid, vOpen, vPaid, parc};
+                const full  = {...item, ...calcPago(item, mk)};
                 if(!matchesFilter(full,filter)) return;
                 tbody.innerHTML += itemRow(full, '', mk, tab.type);
             });
@@ -4133,7 +4259,10 @@ function updateView() {
 
     const kg=$('kpi-grid');
     if(kg) kg.innerHTML = order.map((id, idx) => kpiCards[id](idx)).join('');
-    renderDashAnalytics({ metrics, monthData, totalBank, dr, dl, prev, saldo, y, m, mk });
+    // v1.29.0: no Dashboard, não realizada vale só o que já foi pago/recebido (e conta como resolvida)
+    const monthDataEf = monthData.filter(i => !(naoReal(i, mk) && valEm(i, mk) <= 0))
+        .map(i => naoReal(i, mk) ? { ...i, value: valEm(i, mk), paidMonths: [...(i.paidMonths || []), mk] } : i);
+    renderDashAnalytics({ metrics, monthData: monthDataEf, totalBank, dr, dl, prev, saldo, y, m, mk });
 }
 
 // ── Soma um tipo num mês específico (respeita recorrência e encerramento) ──
@@ -4147,7 +4276,7 @@ function sumTypeInMonth(type, y, m) {
         const applies = i.recurring
             ? monthValid(i.baseMonthKey, y, m, i.endMonthKey)
             : i.baseMonthKey === mk;
-        if (applies) total += i.value;
+        if (applies) total += valEm(i, mk);
     });
     return total;
 }
@@ -4692,12 +4821,15 @@ function renderTabs() {
                     <span>Total: <strong id="sum-total-${tab.type}">R$ 0,00</strong></span>
                     <span>Pago/Rec: <strong id="sum-pago-${tab.type}" class="c-success">R$ 0,00</strong></span>
                     <span>Em Aberto: <strong id="sum-aberto-${tab.type}" class="c-warning">R$ 0,00</strong></span>
+                    <span id="sum-nr-wrap-${tab.type}" style="display:none;">Não realizadas: <strong id="sum-nr-${tab.type}">R$ 0,00</strong></span>
                 </div>
                 <div class="filter-group">
                     <button id="btn-filter-${tab.type}-all"      class="filter-btn active" onclick="setFilter('${tab.type}','all')">Todos</button>
                     <button id="btn-filter-${tab.type}-paid"     class="filter-btn" onclick="setFilter('${tab.type}','paid')">Pagos</button>
                     <button id="btn-filter-${tab.type}-open"     class="filter-btn" onclick="setFilter('${tab.type}','open')">Em Aberto</button>
                     <button id="btn-filter-${tab.type}-starred"  class="filter-btn filter-btn-star" onclick="setFilter('${tab.type}','starred')">◈ Destacados</button>
+                    <button id="btn-filter-${tab.type}-naoreal"  class="filter-btn" onclick="setFilter('${tab.type}','naoreal')" title="Mostra só as não realizadas">🚫 Não realizadas</button>
+                    <button id="btn-nrocultar-${tab.type}" class="filter-btn" onclick="toggleOcultarNR('${tab.type}')" title="Esconde as não realizadas da lista (elas continuam guardadas)">Ocultar não realizadas</button>
                     <span class="filter-divider"></span>
                     <button id="btn-group-${tab.type}" class="filter-btn filter-btn-group active" onclick="toggleGrouping('${tab.type}')" title="Alternar entre agrupado por categoria e lista simples">▤ Categorias</button>
                 </div>
@@ -4910,6 +5042,7 @@ function dividirRecorrentes(d, mk, prox){
         n.paidMonths = depois(i.paidMonths);
         const sk = depois(i.skipMonths); if (sk.length) n.skipMonths = sk; else delete n.skipMonths;
         const pn = corta(i.partials, k => mkIdx(k) > lim); if (pn) n.partials = pn; else delete n.partials;
+        const nn = corta(i.naoReal, k => mkIdx(k) > lim); if (nn) n.naoReal = nn; else delete n.naoReal;
         delete n.fechadoAte; delete n.parcFimKey;
         n.contDe = i.id;
         // parte fechada
@@ -4918,6 +5051,7 @@ function dividirRecorrentes(d, mk, prox){
         i.paidMonths = ate(i.paidMonths);
         const sv = ate(i.skipMonths); if (sv.length) i.skipMonths = sv; else delete i.skipMonths;
         const pv = corta(i.partials, k => mkIdx(k) <= lim); if (pv) i.partials = pv; else delete i.partials;
+        const nv = corta(i.naoReal, k => mkIdx(k) <= lim); if (nv) i.naoReal = nv; else delete i.naoReal;
         novos.push(n);
     });
     novos.forEach(n => d.push(n));
@@ -5017,7 +5151,7 @@ function mesExtenso(){const s=currentDate.toLocaleDateString('pt-BR',{month:'lon
 function updateMonthDisplay(){$('current-month').textContent=mesExtenso();updateView();}
 function setFilter(type,f){
     tabFilters[type]=f;
-    document.querySelectorAll(`#btn-filter-${type}-all,#btn-filter-${type}-paid,#btn-filter-${type}-open,#btn-filter-${type}-starred`).forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll(`#btn-filter-${type}-all,#btn-filter-${type}-paid,#btn-filter-${type}-open,#btn-filter-${type}-starred,#btn-filter-${type}-naoreal`).forEach(b=>b.classList.remove('active'));
     $(`btn-filter-${type}-${f}`)?.classList.add('active');
     updateView();
 }
@@ -5147,7 +5281,7 @@ function exportExcel() {
             rows = [['Banco', 'Saldo (R$)']];
             items.forEach(i => rows.push([i.description, i.value]));
         } else {
-            rows = [['Mês Base', 'Descrição', 'Vencimento', 'Categoria', 'Valor (R$)', 'Recorrente', key === 'divida' || key === 'patrimonio' ? 'Status' : 'Meses Pagos', 'Parciais']];
+            rows = [['Mês Base', 'Descrição', 'Vencimento', 'Categoria', 'Valor (R$)', 'Recorrente', key === 'divida' || key === 'patrimonio' ? 'Status' : 'Meses Pagos', 'Parciais', 'Não realizada em']];
             items.forEach(i => rows.push([
                 mkLabel(i.baseMonthKey),
                 i.description,
@@ -5160,7 +5294,8 @@ function exportExcel() {
                     : ((i.paidMonths || []).map(mk => { const [y,m]=mk.split('-').map(Number); return `${meses[m]}/${y}`; }).join(', ') || '—'),
                 Object.keys(i.partials || {}).map(k => (i.partials[k] || []).map(pc =>
                     `${k === 'global' ? '' : mkLabel(k) + ': '}R$ ${Number(pc.valor).toLocaleString('pt-BR',{minimumFractionDigits:2})} em ${String(pc.data).split('-').reverse().join('/')}${pc.obs ? ' (' + pc.obs + ')' : ''}`
-                ).join('; ')).filter(Boolean).join('; ') || '—'
+                ).join('; ')).filter(Boolean).join('; ') || '—',
+                Object.keys(i.naoReal || {}).map(k => `${mkLabel(k)}${i.naoReal[k] && i.naoReal[k].obs ? ' (' + i.naoReal[k].obs + ')' : ''}`).join('; ') || '—'
             ]));
         }
 
