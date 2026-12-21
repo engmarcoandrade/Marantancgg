@@ -288,7 +288,9 @@ tbody tr:hover td{background:var(--hov)}
 .row-paid td{color:var(--mut);background:var(--sup2);opacity:.42}
 .row-paid:hover td{background:var(--hov);opacity:.9}
 .row-paid.row-starred td{opacity:.6}
-.row-nr td{background:repeating-linear-gradient(135deg,transparent 0 7px,rgba(128,128,128,.10) 7px 9px);color:var(--mut)}
+.row-nr td{color:var(--mut);background:var(--sup2);opacity:.42}
+.row-nr:hover td{background:var(--hov);opacity:.9}
+.row-nr.row-starred td{opacity:.6}
 .row-nr td.col-tot .nr-val{text-decoration:line-through;text-decoration-thickness:2px}
 .nr-tag{display:inline-block;margin-left:6px;padding:1px 7px;border:2px solid currentColor;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.02em;white-space:nowrap;vertical-align:1px}
 .nr-obs{display:block;font-size:12px;font-style:italic;margin:2px 0 0 0;color:var(--mut)}
@@ -798,8 +800,6 @@ body[data-estilo="grafite"] nav button.tab-link.active{ border-bottom-color:var(
     text-transform: uppercase; letter-spacing: .04em; color: var(--mut); margin-bottom: 2px;
   }
   table.tbl-lanc td.col-acoes { grid-column: 1 / -1; grid-row: 3; padding-top: 2px; }
-  table.tbl-lanc tr.row-nr td { background: none; }
-  table.tbl-lanc tr.row-nr { background: repeating-linear-gradient(135deg,transparent 0 7px,rgba(128,128,128,.10) 7px 9px) !important; }
   table.tbl-lanc tr.row-nr .mark-nr { display: none; }
   table.tbl-lanc tr.row-nr td.col-chk { visibility: hidden; }
   table.tbl-lanc td.col-acoes > div { justify-content: flex-end; gap: 8px !important; }
@@ -1439,6 +1439,7 @@ const TABS = [
 //                      receita fixa vai para Receitas ou Locações conforme a categoria
 //   1.13.0 (24/11/2026) Linhas de categoria em faixa escura com letra branca (destaque por claridade, não por cor)
 //   1.12.0 (23/11/2026) Botões A− / A+ para diminuir/aumentar a letra (80% a 150%, lembra no aparelho)
+//   1.29.1 (21/12/2026) Linha NÃO REALIZADA fica apagada (marca d'água), igual às pagas
 //   1.29.0 (21/12/2026) Despesas/Receitas: 🚫 marcar como NÃO REALIZADA (só naquele mês, com motivo); com parciais,
 //                      encerra o restante; fica na lista, fora dos totais; filtro para mostrar/ocultar
 //   1.28.1 (21/12/2026) Despesas e Receitas: coluna Descrição mais larga (45%); Total, Pago e A Pagar com a mesma largura
@@ -1460,7 +1461,7 @@ const TABS = [
 //   1.5.0 (20/11/2026) Aparência: 4 estilos visuais (Padrão, Planilha, Windows, Grafite) — Config. ou botão 🎨
 //   1.4.0 (20/11/2026) Mês único de trabalho: sem setas de mês; o mês fica salvo no Sheets e só muda ao "Encerrar o mês"
 // ══════════════════════════════════════════════════════
-const APP_VERSAO = '1.29.0';
+const APP_VERSAO = '1.29.1';
 const APP_VERSAO_DATA = '21/12/2026';
 document.querySelectorAll('[data-versao]').forEach(el => {
     el.textContent = el.dataset.versao === 'longa'
