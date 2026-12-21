@@ -1414,6 +1414,7 @@ const TABS = [
 //                      receita fixa vai para Receitas ou Locações conforme a categoria
 //   1.13.0 (24/11/2026) Linhas de categoria em faixa escura com letra branca (destaque por claridade, não por cor)
 //   1.12.0 (23/11/2026) Botões A− / A+ para diminuir/aumentar a letra (80% a 150%, lembra no aparelho)
+//   1.28.1 (21/12/2026) Despesas e Receitas: coluna Descrição mais larga (45%); Total, Pago e A Pagar com a mesma largura
 //   1.28.0 (19/12/2026) Encerrar o mês NÃO apaga mais: o mês fica guardado e FECHADO (somente leitura); setas ◀ ▶
 //                      para ver os meses fechados; Reabrir só o último mês fechado (digitando REABRIR)
 //   1.27.0 (16/12/2026) Patrimônio: linha PREVISTA (a receber / a retirar) que fica fora do saldo até ser efetivada;
@@ -1432,8 +1433,8 @@ const TABS = [
 //   1.5.0 (20/11/2026) Aparência: 4 estilos visuais (Padrão, Planilha, Windows, Grafite) — Config. ou botão 🎨
 //   1.4.0 (20/11/2026) Mês único de trabalho: sem setas de mês; o mês fica salvo no Sheets e só muda ao "Encerrar o mês"
 // ══════════════════════════════════════════════════════
-const APP_VERSAO = '1.28.0';
-const APP_VERSAO_DATA = '16/12/2026';
+const APP_VERSAO = '1.28.1';
+const APP_VERSAO_DATA = '21/12/2026';
 document.querySelectorAll('[data-versao]').forEach(el => {
     el.textContent = el.dataset.versao === 'longa'
         ? `Controle Financeiro · versão ${APP_VERSAO} · ${APP_VERSAO_DATA}`
@@ -4703,7 +4704,7 @@ function renderTabs() {
             </div>
             <div class="card" style="padding:0;">
                 <table id="table-${tab.type}" class="tbl-lanc">
-                    <thead><tr><th width="5%">✔</th><th width="30%">Descrição</th><th width="10%">Venc.</th><th class="num-cell">Total</th><th class="num-cell">Pago/Rec.</th><th class="num-cell">A Pagar/Rec.</th><th width="10%">Ações</th></tr></thead>
+                    <thead><tr><th width="4%">✔</th><th width="45%">Descrição</th><th width="9%">Venc.</th><th class="num-cell" width="10%">Total</th><th class="num-cell" width="10%">Pago/Rec.</th><th class="num-cell" width="10%">A Pagar/Rec.</th><th width="12%">Ações</th></tr></thead>
                     <tbody></tbody>
                 </table>
             </div>
