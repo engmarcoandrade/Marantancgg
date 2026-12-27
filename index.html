@@ -320,6 +320,29 @@ tbody tr:hover td{background:var(--hov)}
 .cc-table tr.cc-prevista td{background:repeating-linear-gradient(135deg,transparent 0 7px,rgba(128,128,128,.10) 7px 9px)}
 .cc-table tr.cc-prevista td.cc-num .cc-pos,.cc-table tr.cc-prevista td.cc-num .cc-neg{font-style:italic;font-weight:600}
 .cc-table .cc-proj{display:block;font-size:11.5px;font-weight:600;margin-top:2px;opacity:.95}
+.cc-table tr.cc-meta-row td{background:var(--sup2);padding:12px 16px}
+.cc-meta{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.cc-gauge{width:300px;max-width:100%;height:auto;flex:0 0 auto}
+.cc-gauge .g-fundo{fill:none;stroke:var(--bor);stroke-width:22}
+.cc-gauge .g-real{fill:none;stroke:var(--primary,#1e4d8c);stroke-width:22}
+.cc-gauge .g-prev{fill:none;stroke:var(--primary,#1e4d8c);stroke-width:22;opacity:.35}
+.cc-gauge .g-tick{stroke:var(--txt);stroke-width:2}
+.cc-gauge .g-lbl{fill:var(--mut);font-size:12px;font-weight:700}
+.cc-gauge .g-pct{fill:var(--txt);font-size:24px;font-weight:800}
+.cc-gauge .g-ptr-real{stroke:var(--txt);stroke-width:6;stroke-linecap:round}
+.cc-gauge .g-ptr-prev{stroke:var(--txt);stroke-width:2.5;stroke-dasharray:6 4}
+.cc-gauge .g-cab-prev{fill:var(--sup);stroke:var(--txt);stroke-width:2.5}
+.cc-gauge .g-eixo{fill:var(--txt)}
+.cc-meta-info{flex:1;min-width:240px;font-size:13.5px}
+.cc-meta-leg{display:flex;flex-direction:column;gap:4px}
+.cc-meta-leg i{display:inline-block;width:26px;vertical-align:middle;margin-right:4px}
+.cc-meta-leg i.lg-real{border-top:6px solid var(--txt);border-radius:3px}
+.cc-meta-leg i.lg-prev{border-top:3px dashed var(--txt)}
+.cc-marcos{margin:8px 0;padding-left:18px;line-height:1.55}
+.cc-meta-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cc-meta-cx{display:flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
+.cc-meta-cx input{width:150px}
+.cc-meta-form .btn{width:auto!important;min-width:0;padding:0 14px;white-space:nowrap}
 .cc-prev-check{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
 .cc-prev-check input{width:auto}
 .cc-conv{border:2px dashed var(--acc);text-align:left}
@@ -838,6 +861,8 @@ body[data-estilo="grafite"] nav button.tab-link.active{ border-bottom-color:var(
   table.cc-table tr.cat-row td[data-label]::before { content: attr(data-label); display: block; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; opacity: .78; margin-bottom: 1px; }
   table.cc-table tr:not(.cat-row) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 11px 12px; border-bottom: 1px solid var(--bor); }
   table.cc-table tr:not(.cat-row):has(td[colspan]) { display: block; }
+  table.cc-table tr.cc-meta-row td { padding: 12px !important; }
+  .cc-gauge { width: 100%; }
   table.cc-table tr:not(.cat-row) td { display: block; padding: 0; border: none; text-align: left !important; }
   table.cc-table td.cc-data { grid-column: 1 / -1; font-size: 12px; }
   table.cc-table td.cc-desc { grid-column: 1 / -1; font-size: 14.5px; font-weight: 500; }
@@ -1439,6 +1464,8 @@ const TABS = [
 //                      receita fixa vai para Receitas ou Locações conforme a categoria
 //   1.13.0 (24/11/2026) Linhas de categoria em faixa escura com letra branca (destaque por claridade, não por cor)
 //   1.12.0 (23/11/2026) Botões A− / A+ para diminuir/aumentar a letra (80% a 150%, lembra no aparelho)
+//   1.30.0 (27/12/2026) Patrimônio: colunas Entrada | Previsto | Saldo (saldo acumulado soma o previsto, por data);
+//                      retirada aparece como valor negativo na Entrada; meta por conta e relógio de 180° (2 ponteiros, marcos de 25%)
 //   1.29.1 (21/12/2026) Linha NÃO REALIZADA fica apagada (marca d'água), igual às pagas
 //   1.29.0 (21/12/2026) Despesas/Receitas: 🚫 marcar como NÃO REALIZADA (só naquele mês, com motivo); com parciais,
 //                      encerra o restante; fica na lista, fora dos totais; filtro para mostrar/ocultar
@@ -1461,8 +1488,8 @@ const TABS = [
 //   1.5.0 (20/11/2026) Aparência: 4 estilos visuais (Padrão, Planilha, Windows, Grafite) — Config. ou botão 🎨
 //   1.4.0 (20/11/2026) Mês único de trabalho: sem setas de mês; o mês fica salvo no Sheets e só muda ao "Encerrar o mês"
 // ══════════════════════════════════════════════════════
-const APP_VERSAO = '1.29.1';
-const APP_VERSAO_DATA = '21/12/2026';
+const APP_VERSAO = '1.30.0';
+const APP_VERSAO_DATA = '27/12/2026';
 document.querySelectorAll('[data-versao]').forEach(el => {
     el.textContent = el.dataset.versao === 'longa'
         ? `Controle Financeiro · versão ${APP_VERSAO} · ${APP_VERSAO_DATA}`
@@ -3146,17 +3173,19 @@ const CC = {
     patrimonio: {
         aba: 'Patrimônio', tabId: 'Patrimonio', titulo: 'Lançar no Patrimônio',
         contaNome: 'Conta / bem', saldoNome: 'Saldo',
-        tipos: [['e', 'Entrada (aporte)'], ['r', 'Entrada · rendimento'], ['s', 'Saída (retirada)']],
+        tipos: [['e', 'Entrada (aporte)'], ['r', 'Entrada · rendimento'], ['s', 'Retirada (entra negativo)']],
+        cols: ['Entrada', 'Previsto'],
         padrao: { e: 'Entrada', r: 'Rendimento', s: 'Retirada' },
         vermelho: 's',
         descPh: 'Ex: Aporte, Rendimento de janeiro, Retirada',
-        nota: 'Cada <strong>categoria é uma conta</strong> (Itaú, Casa, FGTS…). Lance entradas (aportes e rendimentos) e saídas (retiradas): o saldo da conta é a soma. Para criar uma conta nova, escolha <strong>＋ Nova conta…</strong> na lista.',
+        nota: 'Cada <strong>categoria é uma conta</strong> (Itaú, Casa, FGTS…). <strong>Entrada</strong> é o que já aconteceu; marque <strong>Previsto</strong> para o que ainda vai acontecer. O <strong>Saldo</strong> de cada linha soma tudo em ordem de data, inclusive o previsto. Retirou dinheiro? Corrija o valor da linha (ou lance uma retirada, que entra negativa). Use <strong>🎯</strong> na conta para definir a meta e ver o relógio.',
         filtros: [['all', 'Todas'], ['real', 'Realizadas'], ['prev', 'Previsões'], ['pend', 'A receber / previstos']]
     },
     divida: {
         aba: 'Dívidas', tabId: 'Dividas', titulo: 'Lançar em Dívidas',
         contaNome: 'Dívida (conta)', saldoNome: 'Saldo devedor',
         tipos: [['e', 'Entrada (dívida, juros, multa)'], ['s', 'Saída (pagamento)']],
+        cols: ['Entrada', 'Saída'],
         padrao: { e: 'Dívida', s: 'Pagamento' },
         vermelho: 'e',
         descPh: 'Ex: Parcela de janeiro, Juros, Pagamento',
@@ -3185,17 +3214,18 @@ function ccContas(k){
     const pos = c => { const x = ordem.indexOf(c); return x < 0 ? 9999 : x; };
     return Object.keys(grupos).sort((a, b) => pos(a) - pos(b) || a.localeCompare(b)).map(cat => {
         const ls = grupos[cat].sort((a, b) => String(a.l.data || '').localeCompare(String(b.l.data || '')) || a.idx - b.idx).map(x => x.l);
-        let run = 0, ent = 0, sai = 0, aRec = 0, aPag = 0, atraso = 0;
+        let run = 0, ent = 0, sai = 0, aRec = 0, aPag = 0, atraso = 0, cum = 0;
         const hoje = hojeISO();
         const rows = ls.map(l => {
             const v = ccVal(l);
-            if (l.prevista) {                                    // v1.27.0: previsto não entra no saldo
+            cum += l.mov === 's' ? -v : v;                       // v1.30.0: acumulado com o previsto (por data)
+            if (l.prevista) {                                    // v1.27.0: previsto não entra no saldo realizado
                 if (l.mov === 's') aPag += v; else aRec += v;
                 const atr = String(l.data || '') < hoje; if (atr) atraso++;
-                return { l, saldo: null, prevista: true, atrasada: atr };
+                return { l, saldo: null, prevista: true, atrasada: atr, cum: r2(cum) };
             }
             if (l.mov === 's') { sai += v; run -= v; } else { ent += v; run += v; }
-            return { l, saldo: r2(run) };
+            return { l, saldo: r2(run), cum: r2(cum) };
         });
         return { cat, rows, ent: r2(ent), sai: r2(sai), saldo: r2(ent - sai),
                  aReceber: r2(aRec), aPagar: r2(aPag), atrasadas: atraso, projetado: r2(ent - sai + aRec - aPag),
@@ -3230,7 +3260,7 @@ function ccSecaoHTML(k){
                     <div class="form-field" style="min-width:200px;"><label>Tipo</label><select id="tipo-${k}">${c.tipos.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></div>
                     <div class="form-field" style="flex:2;min-width:150px;"><label>Descrição</label><input id="desc-${k}" maxlength="120" placeholder="${c.descPh}"></div>
                     <div class="form-field" style="max-width:170px;min-width:120px;"><label>Valor (R$)</label><input id="val-${k}" inputmode="decimal" placeholder="0,00" required></div>
-                    ${k === 'patrimonio' ? `<label class="cc-prev-check" title="Marque se ainda não aconteceu: fica fora do saldo até você efetivar. A data passa a ser a data esperada."><input type="checkbox" id="prevista-${k}"> Previsto (ainda não aconteceu)</label>` : ''}
+                    ${k === 'patrimonio' ? `<label class="cc-prev-check" title="Marque se ainda não aconteceu: vai para a coluna Previsto e fica fora do total do Patrimônio até você efetivar. A data passa a ser a data esperada."><input type="checkbox" id="prevista-${k}"> Previsto (ainda não aconteceu)</label>` : ''}
                     <button type="submit" class="btn btn-primary" id="btn-submit-${k}">Lançar</button>
                     <button type="button" class="btn btn-ghost" id="btn-cancel-${k}" style="display:none;" onclick="ccCancelar('${k}')">Cancelar</button>
                 </div>
@@ -3244,7 +3274,7 @@ function ccSecaoHTML(k){
             </div>
             <div class="card" style="padding:0;">
                 <table id="cc-${k}" class="cc-table">
-                    <thead><tr><th class="cc-col-data">Data</th><th>Descrição</th><th class="num-cell cc-col-num">Entrada</th><th class="num-cell cc-col-num">Saída</th><th class="num-cell cc-col-num">${c.saldoNome}</th><th class="cc-col-acoes">Ações</th></tr></thead>
+                    <thead><tr><th class="cc-col-data">Data</th><th>Descrição</th><th class="num-cell cc-col-num">${c.cols[0]}</th><th class="num-cell cc-col-num">${c.cols[1]}</th><th class="num-cell cc-col-num">${c.saldoNome}</th><th class="cc-col-acoes">Ações</th></tr></thead>
                     <tbody></tbody>
                 </table>
             </div>
@@ -3358,8 +3388,10 @@ function ccRender(k){
         const fechada = ccFechada(k, x), cls = `cc-${k}-g${gi}`;
         const acoesCat = `<div class="cc-cat-acoes">
                 <button type="button" class="btn btn-sm" onclick="event.stopPropagation();ccNovaNaConta('${k}',${gi})" title="Lançar nesta conta">＋</button>
+                ${k === 'patrimonio' ? `<button type="button" class="btn btn-sm" onclick="event.stopPropagation();ccMetaAbrir(${gi})" title="Meta desta conta (relógio)" aria-label="Meta">🎯</button>` : ''}
                 ${k === 'patrimonio' ? `<button type="button" class="btn btn-sm" onclick="event.stopPropagation();ccTogglePrev(${gi})" title="${x.prev ? 'Efetivar: voltar a contar no total' : 'Marcar como previsão: sai do total'}">${x.prev ? '◆' : '◇'}</button>` : ''}
             </div>`;
+        if (k === 'patrimonio') return ccPatContaHTML(x, gi, fechada, cls, acoesCat);
         return `<tr class="cat-row" onclick="ccToggle('${k}',${gi})">
                 <td colspan="2" class="cc-cat-nome"><strong>${fechada ? '▸' : '▾'} ${escH(x.cat)}</strong> <span>(${x.rows.length})</span>${x.prev ? '<span class="cc-tag prev">PREVISÃO</span>' : ''}${(x.aReceber || x.aPagar) ? `<span class="cc-proj">${x.aReceber ? `A receber: ${fmt(x.aReceber)}` : ''}${x.aReceber && x.aPagar ? ' · ' : ''}${x.aPagar ? `A retirar: ${fmt(x.aPagar)}` : ''} · Saldo projetado: ${x.projetado < -0.004 ? '− ' + fmt(Math.abs(x.projetado)) : fmt(x.projetado)}${x.atrasadas ? ' · <b>ATRASADO</b>' : ''}</span>` : ''}</td>
                 <td class="cc-num" data-label="Entradas">${x.ent ? `+ ${fmt(x.ent)}` : '—'}</td>
@@ -3378,6 +3410,125 @@ function ccRender(k){
                     <button class="btn btn-danger btn-sm" onclick="ccExcluir('${k}','${r.l.id}')" title="Excluir">×</button>
                 </div></td></tr>`).join('');
     }).join('');
+}
+
+// ─── Patrimônio: Entrada | Previsto | Saldo + meta e relógio (v1.30.0) ───
+const ccMetas = () => { const m = (cfgGet() || {}).metasPat; return m && typeof m === 'object' ? m : {}; };
+let ccMetaAberta = {};
+const ccSinal = (v, prev) => {
+    if (!v) return '<span class="cc-vazio">—</span>';
+    const neg = v < 0;
+    return `<span class="${neg ? 'cc-neg' : 'cc-pos'}"${prev ? ' style="font-style:italic"' : ''}>${neg ? '−' : '+'} ${fmt(Math.abs(v))}</span>`;
+};
+function ccPatContaHTML(x, gi, fechada, cls, acoesCat){
+    const liq = r2(x.ent - x.sai), prevLiq = r2(x.aReceber - x.aPagar), proj = x.rows.length ? x.rows[x.rows.length - 1].cum : 0;
+    const meta = Number(ccMetas()[x.cat]) || 0;
+    const mostraMeta = meta > 0 || !!ccMetaAberta[x.cat];   // o relógio aparece mesmo com a conta recolhida
+    return `<tr class="cat-row" onclick="ccToggle('patrimonio',${gi})">
+            <td colspan="2" class="cc-cat-nome"><strong>${fechada ? '▸' : '▾'} ${escH(x.cat)}</strong> <span>(${x.rows.length})</span>${x.prev ? '<span class="cc-tag prev">PREVISÃO</span>' : ''}${meta > 0 ? `<span class="cc-proj">🎯 Meta ${fmt(meta)} · ${Math.round(Math.max(0, x.saldo) / meta * 100)}% realizado</span>` : ''}${x.atrasadas ? `<span class="cc-proj"><b>ATRASADO:</b> ${x.atrasadas} ${x.atrasadas === 1 ? 'previsto vencido' : 'previstos vencidos'}</span>` : ''}</td>
+            <td class="cc-num" data-label="Entrada">${liq < -0.004 ? `− ${fmt(Math.abs(liq))}` : fmt(liq)}</td>
+            <td class="cc-num" data-label="Previsto">${prevLiq ? (prevLiq < 0 ? `− ${fmt(Math.abs(prevLiq))}` : `+ ${fmt(prevLiq)}`) : '—'}</td>
+            <td class="cc-num" data-label="Saldo">${proj < -0.004 ? `− ${fmt(Math.abs(proj))}` : fmt(proj)}</td>
+            <td class="cc-cat-acoes-td">${acoesCat}</td></tr>`
+        + (mostraMeta ? `<tr class="cc-meta-row ${cls}"><td colspan="6">${ccMetaHTML(x, meta)}</td></tr>` : '')
+        + x.rows.map(r => {
+            const v = r.l.mov === 's' ? -ccVal(r.l) : ccVal(r.l);
+            return `<tr class="${cls}${r.prevista ? ' cc-prevista' : ''}"${fechada ? ' style="display:none"' : ''}>
+            <td class="cc-data">${dataBR(r.l.data)}</td>
+            <td class="cc-desc">${escH(r.l.description)}${r.l.rend ? '<span class="cc-tag rend">RENDIMENTO</span>' : ''}${r.l.mov === 's' ? '<span class="cc-tag">RETIRADA</span>' : ''}${r.prevista ? `<span class="cc-tag prev">PREVISTO</span>${r.atrasada ? '<span class="cc-tag atraso">ATRASADO</span>' : ''}` : ''}</td>
+            <td class="cc-num" data-label="Entrada">${r.prevista ? ccSinal(0) : ccSinal(v)}</td>
+            <td class="cc-num" data-label="Previsto">${r.prevista ? ccSinal(v, true) : ccSinal(0)}</td>
+            <td class="cc-num" data-label="Saldo"${r.prevista ? ' style="font-style:italic" title="Saldo com o previsto"' : ''}>${ccSaldoHTML('patrimonio', r.cum)}</td>
+            <td class="cc-acoes"><div style="display:flex;gap:4px;">
+                ${r.prevista ? `<button class="btn btn-success btn-sm" onclick="ccEfetivar('${r.l.id}')" title="Efetivar: passa para Entrada" aria-label="Efetivar">✔</button>` : ''}
+                <button class="btn btn-warning btn-sm" onclick="ccEditar('patrimonio','${r.l.id}')" title="Editar (para retirar dinheiro, corrija o valor)">✎</button>
+                <button class="btn btn-danger btn-sm" onclick="ccExcluir('patrimonio','${r.l.id}')" title="Excluir">×</button>
+            </div></td></tr>`;
+        }).join('');
+}
+// Datas em que o saldo atinge cada marco (25/50/75/100%)
+function ccMarcos(x, meta){
+    return [0.25, 0.5, 0.75, 1].map(q => {
+        const alvo = meta * q - 0.004;
+        // vale a situação de hoje: a data é o início do último trecho em que o saldo ficou acima do marco
+        const desde = (ls, v) => { if (!ls.length || v(ls[ls.length - 1]) < alvo) return null; let i = ls.length - 1; while (i > 0 && v(ls[i - 1]) >= alvo) i--; return ls[i]; };
+        const real = desde(x.rows.filter(r => !r.prevista), r => r.saldo);
+        if (real) return { q, tipo: 'real', data: real.l.data };
+        const proj = desde(x.rows, r => r.cum);
+        if (proj) return { q, tipo: 'prev', data: proj.l.data };
+        return { q, tipo: 'nao' };
+    });
+}
+const ccCurto = v => { const a = Math.abs(v); const t = a >= 1e6 ? (a / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' mi' : a >= 1e3 ? (a / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : a.toLocaleString('pt-BR', { maximumFractionDigits: 0 }); return 'R$ ' + t; };
+function ccGaugeSVG(real, proj, meta){
+    const cx = 150, cy = 140, R = 112, p = v => Math.max(0, Math.min(1, meta > 0 ? v / meta : 0));
+    const pt = (q, r) => { const a = Math.PI * (1 - q); return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; };
+    const arco = (q0, q1, r) => { const [x0, y0] = pt(q0, r), [x1, y1] = pt(q1, r); return `M${x0.toFixed(1)},${y0.toFixed(1)} A${r},${r} 0 0 1 ${x1.toFixed(1)},${y1.toFixed(1)}`; };
+    const pr = p(real), pp = p(proj);
+    let svg = `<svg class="cc-gauge" viewBox="0 -18 300 218" role="img" aria-label="Relógio da meta: realizado ${Math.round(pr * 100)}%, com previsto ${Math.round(pp * 100)}%">`;
+    svg += `<path d="${arco(0, 1, R)}" class="g-fundo"/>`;
+    if (pp > pr + 0.001) svg += `<path d="${arco(pr, pp, R)}" class="g-prev"/>`;
+    if (pr > 0.001) svg += `<path d="${arco(0, pr, R)}" class="g-real"/>`;
+    [0, 0.25, 0.5, 0.75, 1].forEach(q => {
+        const [a1, b1] = pt(q, R - 16), [a2, b2] = pt(q, R + 13), [tx, ty] = pt(q, R + 26);
+        svg += `<line x1="${a1.toFixed(1)}" y1="${b1.toFixed(1)}" x2="${a2.toFixed(1)}" y2="${b2.toFixed(1)}" class="g-tick"/>`;
+        const ponta = q === 0 || q === 1;   // 0 e Meta ficam embaixo da base, sem encostar no traço
+        svg += `<text x="${(ponta ? pt(q, R)[0] : tx).toFixed(1)}" y="${(ponta ? cy + 30 : ty + 4).toFixed(1)}" class="g-lbl" text-anchor="${ponta ? 'middle' : q < 0.3 ? 'end' : q > 0.7 ? 'start' : 'middle'}">${q === 0 ? '0' : q === 1 ? 'Meta' : Math.round(q * 100) + '%'}</text>`;
+    });
+    const [px, py] = pt(pp, R - 6); svg += `<line x1="${cx}" y1="${cy}" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" class="g-ptr-prev"/><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5" class="g-cab-prev"/>`;
+    const [rx, ry] = pt(pr, R - 20); svg += `<line x1="${cx}" y1="${cy}" x2="${rx.toFixed(1)}" y2="${ry.toFixed(1)}" class="g-ptr-real"/><circle cx="${cx}" cy="${cy}" r="8" class="g-eixo"/>`;
+    svg += `<text x="${cx}" y="${cy + 46}" class="g-pct" text-anchor="middle">${Math.round((meta > 0 ? Math.max(0, real) / meta : 0) * 100)}%</text>`;
+    return svg + '</svg>';
+}
+function ccMetaHTML(x, meta){
+    const gi = ccOrdemRender.patrimonio.indexOf(x.cat);
+    const proj = x.rows.length ? x.rows[x.rows.length - 1].cum : 0;
+    const caixa = `<label class="cc-meta-cx">🎯 Meta (R$) <input id="cc-meta-${gi}" inputmode="decimal" value="${meta > 0 ? fmtN(meta) : ''}" placeholder="0,00" onclick="event.stopPropagation()" onkeydown="if(event.key==='Enter'){event.preventDefault();ccMetaSalvar(${gi})}"></label>
+        <button class="btn btn-primary btn-sm" onclick="ccMetaSalvar(${gi})">Salvar meta</button>
+        ${meta > 0 ? `<button class="btn btn-ghost btn-sm" onclick="ccMetaSalvar(${gi},true)" title="Tirar a meta desta conta">Remover</button>` : `<button class="btn btn-ghost btn-sm" onclick="ccMetaFechar(${gi})">Fechar</button>`}`;
+    if (!(meta > 0)) return `<div class="cc-meta"><div class="cc-meta-info"><p style="margin:0 0 8px;">Digite a meta desta conta para ver o relógio.</p><div class="cc-meta-form">${caixa}</div></div></div>`;
+    const pct = v => Math.round(Math.max(0, v) / meta * 100);
+    const mk = ccMarcos(x, meta).map(m => `<li><b>${m.q === 1 ? 'Meta' : Math.round(m.q * 100) + '%'}</b> (${ccCurto(meta * m.q)}): ${m.tipo === 'real' ? `✔ atingido em ${dataBR(m.data)}` : m.tipo === 'prev' ? `previsto para ${dataBR(m.data)}` : 'ainda sem previsão'}</li>`).join('');
+    return `<div class="cc-meta">
+        ${ccGaugeSVG(x.saldo, proj, meta)}
+        <div class="cc-meta-info">
+            <div class="cc-meta-leg"><span><i class="lg-real"></i> Realizado: <b>${fmtSigned(x.saldo)}</b> (${pct(x.saldo)}%)</span>
+            <span><i class="lg-prev"></i> Realizado + previsto: <b>${fmtSigned(proj)}</b> (${pct(proj)}%)</span>
+            <span>Falta para a meta: <b>${fmt(Math.max(0, r2(meta - x.saldo)))}</b>${x.saldo >= meta - 0.004 ? ' · <b>META ATINGIDA ✔</b>' : ''}</span></div>
+            <ul class="cc-marcos">${mk}</ul>
+            <div class="cc-meta-form">${caixa}</div>
+        </div></div>`;
+}
+function ccMetaAbrir(gi){
+    const cat = ccOrdemRender.patrimonio[gi]; if (cat === undefined) return;
+    if (!(Number(ccMetas()[cat]) > 0)) ccMetaAberta[cat] = !ccMetaAberta[cat];
+    ccRender('patrimonio');
+    setTimeout(() => $(`cc-meta-${ccOrdemRender.patrimonio.indexOf(cat)}`)?.focus(), 60);
+}
+function ccMetaFechar(gi){ const cat = ccOrdemRender.patrimonio[gi]; if (cat !== undefined) { ccMetaAberta[cat] = false; ccRender('patrimonio'); } }
+let ccMetaSalvando = false;
+async function ccMetaSalvar(gi, remover){
+    if (ccMetaSalvando) return;
+    if (!dataLoaded) return toast('Aguarde os dados do Sheets carregarem.', 'error');
+    const cat = ccOrdemRender.patrimonio[gi]; if (cat === undefined) return;
+    let v = 0;
+    if (!remover) {
+        v = r2(parseBR($(`cc-meta-${gi}`)?.value || ''));
+        if (isNaN(v) || v <= 0) return toast('Digite uma meta maior que zero.', 'error');
+    } else if (!confirm(`Remover a meta de "${cat}"? O relógio some (os lançamentos não mudam).`)) return;
+    ccMetaSalvando = true;
+    const ok = await commit(d => {
+        let cfg = d.find(i => i.type === 'config');
+        if (!cfg) { cfg = { id:'config', type:'config' }; d.push(cfg); }
+        const m = cfg.metasPat && typeof cfg.metasPat === 'object' ? cfg.metasPat : {};
+        if (remover) delete m[cat]; else m[cat] = v;
+        cfg.metasPat = m;
+    });
+    ccMetaSalvando = false;
+    if (!ok) return;
+    if (remover) ccMetaAberta[cat] = false;
+    ccRender('patrimonio');
+    toast(remover ? `Meta de ${cat} removida.` : `Meta de ${cat}: ${fmt(v)}.`, 'success');
 }
 
 // ─── Lançar / editar / excluir ───
@@ -3699,6 +3850,22 @@ function ccLinhasExcel(k){
     const contas = ccContas(k), velhos = ccAntigos().filter(i => i.type === k);
     if (!contas.length && !velhos.length) return null;
     const c = CC[k];
+    if (k === 'patrimonio') {
+        const metas = ccMetas();
+        const rp = [['Conta', 'Situação', 'Data', 'Descrição', 'Tipo', 'Entrada (R$)', 'Previsto (R$)', 'Saldo com previsto (R$)']];
+        contas.forEach(x => {
+            x.rows.forEach(r => { const v = r.l.mov === 's' ? -ccVal(r.l) : ccVal(r.l);
+                rp.push([x.cat, r.prevista ? 'Previsto' + (r.atrasada ? ' (ATRASADO)' : '') : x.prev ? 'Previsão' : 'Realizado', dataBR(r.l.data), r.l.description,
+                    r.l.mov === 's' ? 'Retirada' : (r.l.rend ? 'Rendimento' : 'Entrada'), r.prevista ? '' : v, r.prevista ? v : '', r.cum]); });
+            rp.push([`SALDO ${x.cat}`, metas[x.cat] ? `Meta: ${metas[x.cat]}` : '', '', 'Realizado / previsto / com previsto', '', r2(x.ent - x.sai), r2(x.aReceber - x.aPagar), x.rows.length ? x.rows[x.rows.length - 1].cum : 0]);
+        });
+        const real = contas.filter(x => !x.prev), prev = contas.filter(x => x.prev);
+        rp.push([]); rp.push(['TOTAL (realizado)', '', '', '', '', r2(real.reduce((s, x) => s + x.saldo, 0))]);
+        const aRecT = r2(real.reduce((s, x) => s + x.aReceber - x.aPagar, 0)); if (aRecT) rp.push(['PREVISTO (fora do total)', '', '', '', '', '', aRecT]);
+        if (prev.length) rp.push(['CONTAS DE PREVISÃO (fora do total)', '', '', '', '', r2(prev.reduce((s, x) => s + x.saldo, 0))]);
+        if (velhos.length) { rp.push([]); rp.push(['AINDA NO FORMATO ANTIGO (não convertidos)']); velhos.forEach(i => rp.push([i.category, '', '', i.description, '', ccVal(i), '', ''])); }
+        return rp;
+    }
     const rows = [['Conta', 'Situação', 'Data', 'Descrição', 'Tipo', 'Entrada (R$)', 'Saída (R$)', `${c.saldoNome} (R$)`]];
     contas.forEach(x => {
         x.rows.forEach(r => rows.push([x.cat, r.prevista ? (r.l.mov === 's' ? 'Previsto a retirar' : 'Previsto a receber') + (r.atrasada ? ' (ATRASADO)' : '') : x.prev ? 'Previsão' : 'Realizado', dataBR(r.l.data), r.l.description,
