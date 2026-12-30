@@ -1582,7 +1582,11 @@ const TABS = [
 //   1.5.0 (20/11/2026) Aparência: 4 estilos visuais (Padrão, Planilha, Windows, Grafite) — Config. ou botão 🎨
 //   1.4.0 (20/11/2026) Mês único de trabalho: sem setas de mês; o mês fica salvo no Sheets e só muda ao "Encerrar o mês"
 // ══════════════════════════════════════════════════════
-const APP_VERSAO = '1.33.0';
+//   1.34.0 (30/12/2026) Correções da varredura: toque duplo não lança em dobro; se a gravação falha, o que foi
+//                       digitado continua na tela e as Anotações mostram NÃO SALVO; em mês reaberto, mudar ou
+//                       excluir recorrente vale também para os meses seguintes; restaurar backup confere o
+//                       arquivo, pede RESTAURAR e baixa antes uma cópia do que existe.
+const APP_VERSAO = '1.34.0';
 const APP_VERSAO_DATA = '30/12/2026';
 document.querySelectorAll('[data-versao]').forEach(el => {
     el.textContent = el.dataset.versao === 'longa'
@@ -1862,6 +1866,7 @@ function itemRowNR(item, cc, mk, tipo){
 // ══════════════════════════════════════════════════════
 let notaMesCarregado = null;   // mês atualmente exibido na caixa
 let notaAlterada     = false;  // há texto não salvo?
+let notaVer          = 0;
 
 function chaveMesAtual(){
     return `${currentDate.getFullYear()}-${currentDate.getMonth()}`;
@@ -1872,7 +1877,7 @@ function buscarNota(mk){
 }
 
 function marcarNotaAlterada(){
-    notaAlterada = true;
+    notaAlterada = true; notaVer++;
     const s = $('notas-status');
     if (s) { s.textContent = '● alterações não salvas'; s.style.color = 'var(--danger)'; }
 }
@@ -1909,8 +1914,9 @@ async function salvarNota(silencioso){
 
     const mk    = notaMesCarregado || chaveMesAtual();
     const texto = ta.value;
+    const ver = notaVer;
 
-    await commit(d => {
+    const ok = await commit(d => {
         const nota = d.find(i => i.type === 'nota' && i.baseMonthKey === mk);
         if (texto.trim() === '') {
             // Texto vazio: remove o registro em vez de guardar vazio
@@ -1929,8 +1935,10 @@ async function salvarNota(silencioso){
         }
     });
 
-    notaAlterada = false;
     const s = $('notas-status');
+    if (!ok) { if (s) { s.textContent = '● NÃO SALVO'; s.style.color = 'var(--danger)'; } return; }
+    if (ver !== notaVer) return;   // digitou mais enquanto gravava: continua pendente
+    notaAlterada = false;
     if (s) { s.textContent = '✓ salvo'; s.style.color = 'var(--success)'; }
     if (!silencioso) toast('Anotações salvas.', 'success');
 }
@@ -2686,8 +2694,17 @@ function calcEndMonthKey(baseMk, parcelas) {
     return `${endY}-${endM}`;
 }
 
-async function handleSubmit(e, type) {
-    e.preventDefault();
+// Toque duplo: enquanto uma gravação do mesmo formulário está em andamento, o próximo toque é ignorado
+const _ocupado = new Set();
+async function umaVez(chave, btnId, fn){
+    if (_ocupado.has(chave)) return;
+    _ocupado.add(chave);
+    const b = btnId ? $(btnId) : null; if (b) { b.disabled = true; b.style.opacity = '.5'; }
+    try { await fn(); }
+    finally { _ocupado.delete(chave); if (b) { b.disabled = false; b.style.opacity = ''; } }
+}
+function handleSubmit(e, type) { e.preventDefault(); return umaVez('lanc-' + type, 'btn-submit-' + type, () => _lancar(type)); }
+async function _lancar(type) {
     const desc     = $(`desc-${type}`).value.trim();
     const cat      = $(`cat-${type}`).value;
     const valBruto = parseBR($(`val-${type}`).value);
@@ -2712,9 +2729,10 @@ async function handleSubmit(e, type) {
         }
         // Item não-recorrente: edita direto
         const endKey = rec ? calcEndMonthKey(original.baseMonthKey, parcelas) : null;
-        await commit(d => { const i=d.find(x=>x.id===id); if(i){i.description=desc;i.category=cat;i.value=val;i.recurring=rec;if(venc)i.dueDate=venc;if(endKey)i.endMonthKey=endKey;else delete i.endMonthKey;
+        const ok = await commit(d => { const i=d.find(x=>x.id===id); if(i){i.description=desc;i.category=cat;i.value=val;i.recurring=rec;if(venc)i.dueDate=venc;if(endKey)i.endMonthKey=endKey;else delete i.endMonthKey;
             // Valor reduzido para igual/abaixo do que já foi pago em parciais: quita
             if(!i.recurring && parcList(i,i.baseMonthKey).length && parcSoma(i,i.baseMonthKey)>=r2(i.value)) quitarItem(i,i.baseMonthKey);} });
+        if (!ok) return;
         cancelEdit();
         toast('Lançamento atualizado.','success');
         return; // Garante que não cai no bloco de criação abaixo
@@ -2725,12 +2743,12 @@ async function handleSubmit(e, type) {
         if (isGlobal) item.paid = false;   // flag único, independente do mês
         if (venc) item.dueDate = venc;
         if (endKey) { item.endMonthKey = endKey; item.origStartKey = mk; }
-        await commit(d => d.push(item));
+        if (!await commit(d => d.push(item))) return;   // falhou: o que foi digitado continua na tela
         const label = parcelas ? `Lançamento adicionado (${parcelas}x).` : 'Lançamento adicionado.';
         toast(label,'success');
     }
 
-    if(!editModeId) { // Só limpa se não for edição (edição já limpou via cancelEdit)
+    if(!editModeId && $(`desc-${type}`).value.trim() === desc) { // Só limpa o que acabou de ser gravado
         $(`desc-${type}`).value=''; $(`val-${type}`).value=''; $(`rec-${type}`).checked=false; $(`cat-${type}`).value='';
         aplicarVencPadrao(type);
         if(parInput) parInput.value='';
@@ -2910,6 +2928,16 @@ function editInlineFixo(el, k, id, field) {
 }
 
 
+// Continuações criadas ao encerrar o mês (só existem quando o mês mk foi reaberto)
+const continuacoes = (d, id, mk) => d.filter(x => x.contDe === id && mkIdx(x.baseMonthKey) > mkIdx(mk));
+const mesesComMovimento = c => [...(c.paidMonths || []), ...Object.keys(c.partials || {})].filter(m => /^\d{4}-\d{1,2}$/.test(m));
+const temMovimento = c => mesesComMovimento(c).length > 0;
+// Sem pagamento: sai. Com pagamento: fica até o último mês pago
+function encerrarContinuacao(d, c){
+    const m = mesesComMovimento(c);
+    if (!m.length) d.splice(d.indexOf(c), 1);
+    else c.endMonthKey = m.sort((a, b) => mkIdx(b) - mkIdx(a))[0];
+}
 async function confirmEditRecorrente(mode) {
     $('modal-recorrente').classList.add('hidden');
     const p = window._pendingEdit;
@@ -2920,11 +2948,12 @@ async function confirmEditRecorrente(mode) {
     // Quitação do mês atual acompanha a cópia (senão um item pago voltava a ficar em aberto)
     const pagoNoMes = o => (o.paidMonths || []).includes(mk) ? [mk] : [];
 
+    let ok = false;
     if (mode === 'only') {
         // Oculta o recorrente APENAS neste mês e cria uma entrada avulsa
         // no lugar dele. Usa skipMonths (exceção) e não paidMonths, senão
         // o original continuaria visível como "pago" e duplicaria a linha.
-        await commit(d => {
+        ok = await commit(d => {
             const orig = d.find(x => x.id === id);
             if (!orig) return;
             if (!orig.skipMonths) orig.skipMonths = [];
@@ -2944,12 +2973,12 @@ async function confirmEditRecorrente(mode) {
                 ...copiarParciais(orig, mk)
             });
         });
-        toast('Alterado apenas para este mês.', 'success');
+        if (ok) toast('Alterado apenas para este mês.', 'success');
 
     } else if (mode === 'future') {
         // Encerra a recorrência original no mês anterior e cria
         // uma nova recorrência a partir deste mês com o novo valor
-        await commit(d => {
+        ok = await commit(d => {
             const orig = d.find(x => x.id === id);
             if (!orig) return;
             // Calcula mês anterior ao atual
@@ -2981,11 +3010,32 @@ async function confirmEditRecorrente(mode) {
                 ...(orig.fixaId ? { fixaId: orig.fixaId } : {}),
                 ...copiarParciais(orig, mk)
             });
+            // Mês reaberto: a continuação nos meses seguintes recebe o que mudou
+            const novo = d[d.length - 1], start = orig.origStartKey || orig.baseMonthKey;
+            const antes = mkIdx(fimOriginal || mk) - mkIdx(start) + 1;
+            continuacoes(d, id, mk).forEach(c => {
+                c.contDe = novo.id;
+                if (!rec) return encerrarContinuacao(d, c);
+                if (desc !== orig.description) c.description = desc;
+                if (cat !== orig.category) c.category = cat;
+                if (r2(val) !== r2(orig.value) && !temMovimento(c)) c.value = val;
+                const dia = diaDe(venc);
+                if (dia && dia !== diaDe(orig.dueDate)) c.dueDate = dataNoMes(c.baseMonthKey, dia);
+                if (parcelas && fimOriginal && parcelas !== antes) {
+                    const f = calcEndMonthKey(start, parcelas);
+                    if (mkIdx(f) <= mkIdx(mk)) encerrarContinuacao(d, c); else c.endMonthKey = f;
+                }
+            });
+            const segue = d.find(c => c.contDe === novo.id);
+            if (segue && novo.recurring) {
+                novo.endMonthKey = mk; novo.fechadoAte = mk;
+                if (segue.endMonthKey) { novo.parcFimKey = segue.endMonthKey; novo.origStartKey = start; }
+            }
         });
-        toast('Alterado para este e os meses seguintes.', 'success');
+        if (ok) toast('Alterado para este e os meses seguintes.', 'success');
     }
 
-    cancelEdit();
+    if (ok) cancelEdit();
 }
 
 async function toggleStar(id) {
@@ -3220,8 +3270,7 @@ async function deleteEntry(id) {
         return;
     }
     if(!confirm(`Excluir "${item.description}"?`)) return;
-    await commit(d => { const i=d.findIndex(x=>x.id===id); if(i>-1)d.splice(i,1); });
-    toast('Excluído.','success');
+    if (await commit(d => { const i=d.findIndex(x=>x.id===id); if(i>-1)d.splice(i,1); })) toast('Excluído.','success');
 }
 function fecharExcluir(){ excluirCtx = null; $('modal-excluir').classList.add('hidden'); }
 async function confirmarExcluir(modo){
@@ -3230,6 +3279,7 @@ async function confirmarExcluir(modo){
     const ok = await commit(d => {
         const i = d.find(x => x.id === id); if (!i) return;
         const apagaTudo = modo === 'tudo' || (modo === 'futuro' && mkIdx(mk) <= mkIdx(i.baseMonthKey));
+        if (modo !== 'mes') continuacoes(d, id, mk).forEach(c => encerrarContinuacao(d, c));
         if (apagaTudo) { d.splice(d.indexOf(i), 1); return; }
         if (modo === 'mes') { i.skipMonths = i.skipMonths || []; if (!i.skipMonths.includes(mk)) i.skipMonths.push(mk); return; }
         i.endMonthKey = mkSoma(mk, -1);    // 'futuro': encerra no mês anterior, histórico fica
@@ -3489,8 +3539,8 @@ function msgSync(res, cfg, base){
     if (res.valorPulado) m += ` O valor não mudou em ${cfg.aba} porque este mês já tem ${cfg.lanc === 'despesa' ? 'pagamento' : 'recebimento'} lançado.`;
     return m;
 }
-async function salvarFixo(e, k){
-    e.preventDefault();
+function salvarFixo(e, k){ e.preventDefault(); return umaVez('fixo-' + k, 'btn-submit-' + k, () => _salvarFixo(k)); }
+async function _salvarFixo(k){
     const cfg = FX[k];
     const desc = $(`desc-${k}`).value.trim(), cat = $(`cat-${k}`).value;
     const bruto = parseBR($(`val-${k}`).value), val = isNaN(bruto) ? NaN : r2(bruto);
@@ -4594,7 +4644,8 @@ function toggleBankForm(abrir) {
     updateView();
     if (bankFormOpen) setTimeout(() => $('bank-name')?.focus({ preventScroll: true }), 40);
 }
-async function addBank() {
+function addBank() { return umaVez('banco', null, _addBank); }
+async function _addBank() {
     const nameEl = $('bank-name'), valEl = $('bank-val');
     if (!nameEl || !valEl) return;
     const name = nameEl.value.trim();
@@ -4667,8 +4718,10 @@ function renderCategories() {
 function updateDropdowns() {
     TABS.forEach(t=>{
         const s=$(`cat-${t.type}`); if(!s)return;
+        const escolhida = s.value;
         s.innerHTML='<option value="">Selecione...</option>';
         s.innerHTML += (categories[t.type]||[]).map(c=>`<option value="${escH(c)}">${escH(c)}</option>`).join('');
+        if ((categories[t.type]||[]).includes(escolhida)) s.value = escolhida;
     });
     if (typeof ccPreencherContas === 'function') { ccPreencherContas('patrimonio'); ccPreencherContas('divida'); }
     if (typeof selectFixos === 'function') selectFixos();
@@ -5562,6 +5615,7 @@ async function irMes(dir){
     const alvo = dir < 0 ? [...lista].reverse().find(x => mkIdx(x) < atual) : lista.find(x => mkIdx(x) > atual);
     if (!alvo) return;
     if (notaAlterada) await salvarNota(true);
+    if (notaAlterada) return toast('A anotação não foi salva: fique neste mês e toque em Salvar.', 'error', 7000);
     if (qd.sujo) await qdDescarregar();
     irParaMes(alvo);
 }
@@ -5736,8 +5790,9 @@ async function encerrarMes(){
         + `\n\nPara confirmar, digite ENCERRAR:`);
     if (resp === null) return;
     if (resp.trim().toUpperCase() !== 'ENCERRAR') return toast('Encerramento cancelado: a palavra digitada não foi ENCERRAR.', 'info', 6000);
-    encerrando = true;
     if (notaAlterada) await salvarNota(true);
+    if (notaAlterada) return toast('A anotação não foi salva: salve antes de encerrar o mês.', 'error', 7000);
+    encerrando = true;
     if (qd.sujo) await qdDescarregar();
     const [py, pm] = prox.split('-').map(Number);
     const anterior = currentDate;
@@ -6066,7 +6121,13 @@ function importBackup(e){
         try{
             const p=JSON.parse(ev.target.result);
             let d=p.financialData||p; if(!Array.isArray(d))return toast('Arquivo inválido.','error');
-            if(!confirm(`Restaurar este backup (${d.length} registros) e SOBRESCREVER os dados no Sheets?`)){e.target.value='';return;}
+            const TIPOS = ['despesa','receita','locacao','atrasada','fixa','fixar','patrimonio','divida','nota','config','historico','conta','quadro','cenario','missao'];
+            if(!d.length || !d.every(i=>i && typeof i==='object' && typeof i.type==='string') || !d.some(i=>TIPOS.includes(i.type))){
+                e.target.value=''; return toast('Este arquivo não é um backup deste app (ou está vazio). Nada foi alterado.','error',8000);
+            }
+            const resp = prompt(`RESTAURAR BACKUP\n\nO arquivo tem ${d.length} registros; hoje existem ${financialData.length}. Os dados atuais serão SUBSTITUÍDOS.\nAntes disso, o app baixa uma cópia do que existe hoje.\n\nPara confirmar, digite RESTAURAR:`);
+            if(resp === null || resp.trim().toUpperCase() !== 'RESTAURAR'){ e.target.value=''; if(resp !== null) toast('Restauração cancelada: a palavra digitada não foi RESTAURAR.','info',6000); return; }
+            if(financialData.length) exportBackup();
             const ok = await commit(data=>{
                 data.length=0; d.forEach(i=>data.push(i));
                 if(p.categories) categories={...categories,...p.categories};
