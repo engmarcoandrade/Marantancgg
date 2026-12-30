@@ -276,6 +276,66 @@ main{max-width:1280px;margin:0 auto;padding:22px 24px 80px}
   .pat-dash-grid{grid-template-columns:minmax(0,1fr)}
 }
 
+/* ── v1.36.0: fluxo, calendário, aluguéis, 12 meses, escurecer e voz ── */
+.dash-wide{grid-column:1/-1}
+.fx-aviso{border:1px solid var(--bor);border-left:5px solid var(--acc);background:var(--sup2);border-radius:8px;padding:9px 12px;font-size:13.5px;line-height:1.5}
+.fx-aviso.neg{border-left:5px double var(--neg)}
+.fx-leitura{font-size:13px;min-height:20px;font-variant-numeric:tabular-nums}
+.fx-hit{fill:transparent;cursor:pointer}
+.fx-hit:hover{fill:var(--acc);fill-opacity:.1}
+.fx-tab{max-height:320px;overflow:auto;margin-top:8px}
+.dia-det{border:1.5px solid var(--acc);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:5px}
+.dia-det-t{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px}
+.dia-l{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;padding:5px 0;border-bottom:1px solid var(--bor)}
+.dia-l:last-child{border-bottom:none}
+.dia-l>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.dia-l small{color:var(--mut);font-size:11.5px}
+.dia-l strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+.dia-l.atr{border-left:4px solid var(--neg);padding-left:8px}
+.cal-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut)}
+.cal-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;opacity:.6}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.cal-s{text-align:center;font-size:11px;color:var(--mut);font-weight:700}
+.cal-d{position:relative;overflow:hidden;min-height:48px;border:1px solid var(--bor);border-radius:6px;background:var(--sup);padding:3px 4px;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;text-align:left;color:var(--txt)}
+.cal-d i{position:absolute;inset:0}
+.cal-d b,.cal-d span{position:relative;font-size:11.5px;line-height:1.2}
+.cal-d span{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cal-d.hoje{border:2px solid var(--txt)}
+.cal-d.sel{outline:3px solid var(--acc);outline-offset:-1px}
+.alug-f{align-self:flex-start;flex-wrap:wrap}
+.alug-lista{max-height:300px;overflow-y:auto;padding-right:6px}
+.alug-s{font-size:12px;color:var(--txt);white-space:nowrap}
+.alug-tot{display:flex;justify-content:space-between;border-top:2px solid var(--bor);padding-top:7px;font-size:13.5px}
+.alug-cats{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;border:1px solid var(--bor);border-radius:8px;padding:9px 11px}
+.alug-cats .dash-sub{width:100%}
+.dash-mais{grid-column:1/-1;justify-self:start;max-width:100%;white-space:normal;text-align:left}
+.escuro-linha{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:13px;font-weight:600}
+.escuro-linha input{flex:1;min-width:80px;padding:0;border:none;background:none;accent-color:var(--acc);height:28px;cursor:pointer;touch-action:pan-y}
+.escuro-linha output{min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
+#escurecer-tela{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:10050}
+#modal-voz{position:fixed;inset:0;background:rgba(10,14,20,.55);display:grid;place-items:center;padding:16px;z-index:9990}
+#modal-voz.hidden{display:none}
+#modal-voz .modal-card{max-width:460px;max-height:calc(92vh / var(--zoom-app,1));overflow-y:auto}
+#voz-status{font-size:14px;font-weight:700;margin:4px 0 8px}
+#voz-result{margin-top:10px;font-size:13.5px}
+#voz-mic.on{outline:3px solid var(--txt);outline-offset:2px}
+.voz-linha{display:flex;gap:8px}
+.voz-linha input{flex:1;min-width:0;font-size:16px}
+.voz-op{display:flex;align-items:center;gap:10px;border:1px solid var(--bor);border-radius:8px;padding:9px 11px;margin-bottom:6px;cursor:pointer}
+.voz-op input{width:18px;height:18px;flex:none}
+.voz-op span{flex:1;min-width:0}
+.voz-op small{display:block;color:var(--mut);font-size:12px}
+.voz-op b{white-space:nowrap}
+@media (max-width:720px){
+  .cal-grid{gap:2px}
+  .cal-d{padding:3px 1px;min-height:46px}
+  .cal-d b{font-size:10.5px;padding-left:2px}
+  .cal-d span{font-size:9.5px;letter-spacing:-.3px}
+  .alug-lista .dia-l{flex-wrap:wrap;gap:1px 10px}
+  .alug-lista .dia-l>span:first-child{flex:1 0 100%}
+  .alug-lista .dia-l>.alug-s{flex:1}
+}
+
 /* ── Tabelas ── */
 table{width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.3}
 th{text-align:left;padding:7px 10px;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);background:var(--cab);border-bottom:1px solid var(--bor);white-space:nowrap}
@@ -1070,6 +1130,19 @@ body[data-estilo="grafite"] nav button.tab-link.active{ border-bottom-color:var(
     </div>
 </div>
 
+<!-- ESCURECER A TELA e COMANDO DE VOZ v1.36.0 -->
+<div id="escurecer-tela" aria-hidden="true"></div>
+<div id="modal-voz" class="hidden" onclick="if(event.target===this)vozFechar()">
+    <div class="modal-card" role="dialog" aria-label="Comando de voz">
+        <h3>🎤 Comando de voz</h3>
+        <div id="voz-status" aria-live="polite"></div>
+        <div class="voz-linha"><input id="voz-texto" placeholder="Ex.: quitar condomínio" autocomplete="off" onkeydown="if(event.key==='Enter'){vozParar();vozEntender(this.value)}"><button type="button" class="btn btn-ghost" onclick="vozParar();vozEntender($('voz-texto').value)">Enviar</button></div>
+        <div id="voz-result" aria-live="polite"></div>
+        <p style="margin:12px 0 0;font-size:12.5px;line-height:1.5;color:var(--mut)">Diga: “quitar condomínio”, “recebi a sala 101”, “abrir receitas” ou “saldo”. Nada é gravado sem você confirmar. Quem transforma a fala em texto é o navegador, que pode enviar o áudio ao serviço dele (no Chrome, o Google).</p>
+        <div class="modal-btns" style="margin-top:12px;"><button type="button" class="btn btn-ghost" onclick="vozFechar()">Fechar</button><button type="button" class="btn btn-primary" id="voz-mic" onclick="vozOuvir()">🎤 Falar</button></div>
+    </div>
+</div>
+
 <!-- MODAL NÃO REALIZADA v1.29.0 -->
 <div id="modal-nr" class="hidden" onclick="if(event.target===this)fecharNR()">
     <div class="modal-card" style="max-width:440px;">
@@ -1157,6 +1230,7 @@ body[data-estilo="grafite"] nav button.tab-link.active{ border-bottom-color:var(
             </div>
             <button class="icon-btn fonte" id="btnFonteMenos" onclick="mudarFonte(-1)" title="Diminuir a letra — atalho −" aria-label="Diminuir a letra">A<small>−</small></button>
             <button class="icon-btn fonte" id="btnFonteMais" onclick="mudarFonte(1)" title="Aumentar a letra — atalho +" aria-label="Aumentar a letra">A<small>+</small></button>
+            <button class="icon-btn" id="btnVoz" onclick="vozAbrir()" title="Comando de voz" aria-label="Comando de voz">🎤</button>
             <button class="icon-btn" onclick="forceSync()" title="Sincronizar">🔄</button>
             <button class="icon-btn" onclick="proximoEstilo()" title="Trocar o estilo visual">🎨</button>
             <button class="icon-btn" onclick="toggleTheme()" title="Modo claro / escuro">🌓</button>
@@ -1185,6 +1259,7 @@ body[data-estilo="grafite"] nav button.tab-link.active{ border-bottom-color:var(
     <div id="virada-banner"></div>
     <!-- DASHBOARD -->
     <section id="Dashboard" class="tab-content active">
+        <div class="escuro-linha"><label for="escuro-faixa">🌑 Escurecer a tela</label><input type="range" id="escuro-faixa" min="0" max="100" step="1" value="0" oninput="aplicarEscuro(this.value)" onchange="salvarEscuro(this.value)"><output id="escuro-num" for="escuro-faixa">0%</output></div>
         <div class="acoes-dash">
             <button class="btn btn-ghost" id="btn-dash-reset" style="display:none;" onclick="resetDashOrder()" title="Voltar as caixas do Dashboard para a ordem original">↺ Ordem padrão</button>
             <button class="btn btn-primary" onclick="forceSave()" title="Grava todos os dados no Google Sheets agora">💾 Salvar no Sheets</button>
@@ -1588,7 +1663,10 @@ const TABS = [
 //                       arquivo, pede RESTAURAR e baixa antes uma cópia do que existe.
 //   1.35.0 (30/12/2026) Planilha protegida por senha (exige o Apps Script novo; com o antigo segue como antes)
 //                       e trava contra um aparelho gravar por cima do outro.
-const APP_VERSAO = '1.35.0';
+//   1.36.0 (30/12/2026) Dashboard: fluxo dia a dia, calendário do mês, quadro de aluguéis e linha de 12 meses (as análises
+//                       antigas ficam em "Mais análises"); régua para escurecer a tela; botão 🎤 com comandos de voz
+//                       (quitar, receber, abrir aba, saldo), sempre com confirmação antes de gravar.
+const APP_VERSAO = '1.36.0';
 const APP_VERSAO_DATA = '30/12/2026';
 document.querySelectorAll('[data-versao]').forEach(el => {
     el.textContent = el.dataset.versao === 'longa'
@@ -1640,6 +1718,8 @@ function aplicarConfigDoSheets(){
     appCenSel    = { fixa:'', fixar:'', ...(cfg.cenSel && typeof cfg.cenSel === 'object' ? cfg.cenSel : {}) };
     appMetaMin   = (cfg.metaMin && typeof cfg.metaMin === 'object') ? { ...cfg.metaMin } : {};
     modoPrivado  = !!cfg.privado;
+    appAlugCats  = Array.isArray(cfg.aluguelCats) ? cfg.aluguelCats.slice() : null;
+    aplicarEscuro(cfg.escuro);
     const di = $('daily-rate'); if (di) di.value = daily();
     aplicarFonte(appFonte);
     applyTheme();
@@ -2528,6 +2608,7 @@ document.addEventListener('keydown', e => {
 // Se algo não puder ser salvo, fica na tela de senha em vez de descartar.
 let _saindo = false;
 async function sairSeguro(){
+    vozFechar();
     $('login-screen').classList.remove('hidden');
     travarSigilo();
     if (_saindo) return;
@@ -5089,6 +5170,8 @@ function fmtShortBRL(v) {
 function renderDashAnalytics({ metrics, monthData, totalBank, dr, dl, prev, saldo, y, m, mk }) {
     const el = $('dash-analytics');
     if (!el) return;
+    dashArgs = { metrics, monthData, totalBank, dr, dl, prev, saldo, y, m, mk };
+    if (!dataLoaded) { el.innerHTML = ''; return; }
 
     const recTot = metrics.receita.total, recPag = metrics.receita.pago;
     const despTot = metrics.despesa.total, despPag = metrics.despesa.pago;
@@ -5460,8 +5543,359 @@ function renderDashAnalytics({ metrics, monthData, totalBank, dr, dl, prev, sald
         <div class="dash-body">${radarBody}</div>
     </div>`;
 
-    el.innerHTML = cardSaude + cardDonut + cardTrend + cardRadar;
+    el.innerHTML = cardFluxo(dashArgs) + cardCalendario(dashArgs) + cardAlugueis(dashArgs) + card12(dashArgs)
+        + `<button type="button" class="btn btn-ghost dash-mais" aria-expanded="${dashMais}" onclick="dashMais=!dashMais;redesenharDash()">${dashMais ? '▴ Fechar análises' : '▾ Mais análises: saúde, categorias, tendência e radar'}</button>`
+        + (dashMais ? cardSaude + cardDonut + cardTrend + cardRadar : '');
 }
+
+// ══════════════════════════════════════════════════════
+//  FLUXO, CALENDÁRIO, ALUGUÉIS E 12 MESES (v1.36.0)
+//  Só leitura dos lançamentos. O fluxo parte do saldo dos bancos de hoje e aplica
+//  o que está em aberto na data de vencimento; o último dia bate com o Resultado do Mês.
+// ══════════════════════════════════════════════════════
+let dashArgs = null, dashMais = false, dashDiarios = true, dashTabela = false;
+let dashFluxoDia = null, dashCalDia = null, dashAlugFiltro = 'todos', dashAlugEsc = false;
+var dash12Sel = null;            // null = automático: bancos quando o Patrimônio está trancado
+let appAlugCats = null;          // categorias escolhidas para o quadro de aluguéis (null = reconhece pelo nome)
+function redesenharDash(){ if (dashArgs) renderDashAnalytics(dashArgs); }
+const isoDe = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+const isoMais = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+const isoDif = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 86400000);
+const semRS = v => fmtShortBRL(v).replace('R$ ', '').replace('-', '−');
+const larguraDash = () => Math.max(300, ($('dash-analytics')?.clientWidth || Math.min(1280, window.innerWidth) - 48) - 42);
+
+function calcFluxo({ monthData, totalBank, dr, dl, y, m, mk }, comDiarios){
+    const hoje = hojeISO(), fim = isoDe(y, m, new Date(y, m + 1, 0).getDate());
+    const n = Math.max(1, dl), dias = [], pos = {};
+    for (let k = 0; k < n; k++) { const iso = isoMais(hoje, k); pos[iso] = k; dias.push({ iso, ent: 0, sai: 0, diar: comDiarios && dl > 0 ? dr : 0, itens: [] }); }
+    let atrRec = 0;
+    monthData.forEach(i => {
+        if (i.type !== 'despesa' && i.type !== 'receita') return;
+        const st = calcPago(i, mk); if (st.paid || st.vOpen <= 0) return;
+        const venc = vencNoMes(i, y, m), atras = venc < hoje;
+        const d = dias[atras ? 0 : (pos[venc] ?? n - 1)];
+        if (i.type === 'receita') { d.ent += st.vOpen; if (atras) atrRec += st.vOpen; } else d.sai += st.vOpen;
+        d.itens.push({ i, v: st.vOpen, venc, atras });
+    });
+    let s = totalBank;
+    dias.forEach(d => { s = r2(s + d.ent - d.sai - d.diar); d.ent = r2(d.ent); d.sai = r2(d.sai); d.saldo = s; });
+    return { dias, hoje, fim, atrRec: r2(atrRec) };
+}
+function fluxoAviso(f, totalBank){
+    const { dias } = f, ult = dias[dias.length - 1];
+    const min = dias.reduce((a, b) => b.saldo < a.saldo ? b : a, dias[0]);
+    const k = dias.findIndex(d => d.saldo < 0);
+    const livre = r2(Math.min(min.saldo - f.atrRec, totalBank));   // sem contar com o que está atrasado
+    if (k < 0) return { min, neg: null, html: `<strong>✓ Nenhum dia no vermelho até ${fmtVenc(ult.iso)}${f.atrRec > 0 ? ', se os atrasados entrarem' : ''}.</strong> ${livre >= 0 ? `Dá para deixar ${fmt(livre)} parado ou aplicado sem fazer falta.` : `Sem os ${fmt(f.atrRec)} atrasados, faltariam ${fmt(-livre)} em ${fmtVenc(min.iso)}.`}` };
+    const neg = dias[k], prox = dias.slice(k + 1).find(d => d.ent > 0);
+    const volta = dias.slice(k + 1).find(d => d.saldo >= 0);
+    const recai = volta && dias.find(d => d.iso > volta.iso && d.saldo < 0), firme = dias[dias.map(d => d.saldo < 0).lastIndexOf(true) + 1];
+    const ate = prox ? prox.iso : '9999';
+    const segurar = dias.filter(d => d.iso >= neg.iso && d.iso < ate).flatMap(d => d.itens).filter(x => x.i.type === 'despesa').sort((a, b) => b.v - a.v).slice(0, 3);
+    return { min, neg, html: `<strong>▼ ${neg.iso === f.hoje ? 'Hoje' : 'Dia ' + fmtVenc(neg.iso)} faltam ${fmt(-neg.saldo)}.</strong> `
+        + (prox ? `A próxima entrada é ${fmtVenc(prox.iso)}, de ${fmt(prox.ent)}. ` : 'Não há outra entrada prevista até o fim do mês. ')
+        + (volta ? `O saldo volta ao positivo em ${fmtVenc(volta.iso)}${recai ? `, cai de novo em ${fmtVenc(recai.iso)} e ${firme ? `só fica firme a partir de ${fmtVenc(firme.iso)}` : 'termina o mês no vermelho'}` : ''}.` : `O saldo não volta ao positivo até ${fmtVenc(ult.iso)}.`)
+        + (segurar.length ? `<br>Maiores contas ${prox ? 'antes dessa entrada' : 'nesse período'}: ${segurar.map(x => `${escH(x.i.description)} (${fmt(x.v)})`).join(', ')}.` : '') };
+}
+// Escala com passos redondos (1, 2, 5 × 10ⁿ), sempre incluindo o zero
+function escalaY(min, max){
+    min = Math.min(0, min); max = Math.max(0, max); if (min === max) max = 1;
+    const bruto = (max - min) / 4, p = Math.pow(10, Math.floor(Math.log10(bruto))), passo = [1, 2, 5, 10].map(x => x * p).find(x => x >= bruto);
+    const a = Math.floor(min / passo) * passo, b = Math.ceil(max / passo) * passo, t = [];
+    for (let v = a; v <= b + passo / 2; v += passo) t.push(Math.round(v * 100) / 100);
+    return { a, b, t };
+}
+function cardFluxo(args){
+    if (vendoFechado()) return `<div class="card dash-card dash-wide"><div class="dash-card-head"><h2>🌊 Fluxo dia a dia</h2></div><div class="dash-body"><div class="dash-empty">Este mês está fechado. O fluxo aparece no mês de trabalho.</div></div></div>`;
+    const f = calcFluxo(args, dashDiarios), { dias } = f, av = fluxoAviso(f, args.totalBank);
+    const ult = dias[dias.length - 1], sel = dias.find(d => d.iso === dashFluxoDia) || null;
+    let graf = '';
+    if (dias.length > 1) {
+        const W = larguraDash(), H = W < 520 ? 230 : 270, L = 50, R = 12, T = 20, B = 26, pw = W - L - R, ph = H - T - B, st = pw / dias.length;
+        const e = escalaY(Math.min(...dias.map(d => d.saldo)), Math.max(...dias.map(d => d.saldo)));
+        const Y = v => T + (e.b - v) / (e.b - e.a) * ph, X = k => L + st * k, z = Y(0);
+        let p = `M${X(0).toFixed(1)},${Y(dias[0].saldo).toFixed(1)}`;
+        dias.forEach((d, k) => { if (k) p += `V${Y(d.saldo).toFixed(1)}`; p += `H${X(k + 1).toFixed(1)}`; });
+        const area = `${p}V${z.toFixed(1)}H${L}Z`;
+        const cada = Math.max(1, Math.ceil(dias.length / Math.floor(pw / 52)));
+        const kMin = dias.indexOf(av.min), xm = X(kMin) + st / 2, ym = Y(av.min.saldo);
+        const txt = `${fmtVenc(av.min.iso)}: ${fmtSigned(av.min.saldo)}`, meio = Math.min(W - R - 72, Math.max(L + 72, xm));
+        const yTxt = ym + 18 > H - B - 2 ? ym - 10 : ym + 18;
+        graf = `<svg class="trend-svg fx-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Saldo previsto dia a dia. Menor saldo em ${txt}">
+            <defs><clipPath id="fx-pos"><rect x="0" y="0" width="${W}" height="${z.toFixed(1)}"/></clipPath><clipPath id="fx-neg"><rect x="0" y="${z.toFixed(1)}" width="${W}" height="${H}"/></clipPath></defs>
+            ${e.t.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="${v === 0 ? 'var(--txt)' : 'var(--bor)'}" stroke-width="1"/><text x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--mut)">${semRS(v)}</text>`).join('')}
+            ${sel ? `<rect x="${X(dias.indexOf(sel)).toFixed(1)}" y="${T}" width="${st.toFixed(1)}" height="${ph}" fill="var(--acc)" opacity=".14"/>` : ''}
+            <path d="${area}" fill="var(--acc)" opacity=".13" clip-path="url(#fx-pos)"/><path d="${area}" fill="var(--neg)" opacity=".13" clip-path="url(#fx-neg)"/>
+            <path d="${p}" fill="none" stroke="var(--acc)" stroke-width="2" clip-path="url(#fx-pos)"/>
+            <path d="${p}" fill="none" stroke="var(--neg)" stroke-width="2.5" stroke-dasharray="5 3" clip-path="url(#fx-neg)"/>
+            ${dias.map((d, k) => k % cada === 0 ? `<text x="${(X(k) + st / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--mut)">${fmtVenc(d.iso)}</text>` : '').join('')}
+            <circle cx="${xm.toFixed(1)}" cy="${ym.toFixed(1)}" r="5" fill="${av.min.saldo < 0 ? 'var(--neg)' : 'var(--acc)'}" stroke="var(--sup)" stroke-width="2"/>
+            <text x="${meio.toFixed(1)}" y="${yTxt.toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--txt)" stroke="var(--sup)" stroke-width="4" paint-order="stroke">${txt}</text>
+            ${dias.map((d, k) => `<rect class="fx-hit" x="${X(k).toFixed(1)}" y="${T}" width="${st.toFixed(1)}" height="${ph + B}" onpointerenter="fluxoLer('${d.iso}')" onclick="fluxoDia('${d.iso}')"/>`).join('')}
+        </svg>`;
+    } else graf = `<div class="dash-empty">O mês de trabalho já terminou no calendário. Tudo que está em aberto conta como se vencesse hoje.</div>`;
+    const mov = dias.filter(d => d.itens.length);
+    return `<div class="card dash-card dash-wide" id="card-fluxo">
+        <div class="dash-card-head"><h2>🌊 Fluxo dia a dia</h2>
+            <div class="radar-pills"><button type="button" class="${dashDiarios ? 'active' : ''}" onclick="dashDiarios=true;redesenharDash()">Com gastos diários</button><button type="button" class="${!dashDiarios ? 'active' : ''}" onclick="dashDiarios=false;redesenharDash()">Só lançamentos</button></div></div>
+        <div class="dash-body">
+            <div class="fx-aviso${av.neg ? ' neg' : ''}">${av.html}</div>
+            <div class="fx-leitura" id="fx-leitura">${sel ? fluxoTexto(sel) : 'Passe o mouse ou toque num dia para ver o saldo.'}</div>
+            ${graf}
+            ${sel ? `<div class="dia-det"><div class="dia-det-t"><strong>${dataBR(sel.iso)}</strong><button type="button" class="btn btn-ghost btn-sm" onclick="fluxoDia(null)">Fechar</button></div>${sel.itens.length ? sel.itens.map(x => linhaDia(x.i, x.v, x.atras ? `venceu em ${fmtVenc(x.venc)}` : 'em aberto')).join('') : '<div class="dash-sub">Nenhum lançamento em aberto neste dia.</div>'}</div>` : ''}
+            <div class="trend-foot">
+                <div class="ins-box"><span>Dia mais apertado</span><strong class="${av.min.saldo < 0 ? 'c-danger' : ''}">${fmtSigned(av.min.saldo)}</strong><small>em ${dataBR(av.min.iso)}</small></div>
+                <div class="ins-box"><span>Dias no vermelho</span><strong class="${av.neg ? 'c-danger' : ''}">${dias.filter(d => d.saldo < 0).length} de ${dias.length}</strong><small>de hoje a ${fmtVenc(ult.iso)}</small></div>
+                <div class="ins-box"><span>Saldo no fim do mês</span><strong class="${ult.saldo < 0 ? 'c-danger' : ''}">${fmtSigned(ult.saldo)}</strong><small>${dashDiarios ? 'igual ao Resultado do Mês' : 'sem os gastos diários'}</small></div>
+            </div>
+            ${f.atrRec > 0 ? `<div class="dash-sub">▲ ${fmt(f.atrRec)} em recebimentos atrasados contam como se entrassem hoje. Se não entrarem, a linha toda desce esse valor.</div>` : ''}
+            ${mov.length ? `<div><button type="button" class="btn btn-ghost btn-sm fx-tab-btn" onclick="dashTabela=!dashTabela;redesenharDash()">${dashTabela ? '▴ Fechar tabela' : '▾ Ver em tabela'}</button>
+            ${dashTabela ? `<div class="fx-tab"><table><thead><tr><th>Dia</th><th class="num-cell">Entra</th><th class="num-cell">Sai</th><th class="num-cell">Saldo</th></tr></thead><tbody>${mov.map(d => `<tr><td>${fmtVenc(d.iso)}</td><td class="num-cell">${d.ent ? '+ ' + fmt(d.ent) : '—'}</td><td class="num-cell">${d.sai ? '− ' + fmt(d.sai) : '—'}</td><td class="num-cell"><strong class="${d.saldo < 0 ? 'c-danger' : ''}">${fmtSigned(d.saldo)}</strong></td></tr>`).join('')}</tbody></table></div>` : ''}</div>` : ''}
+        </div></div>`;
+}
+const linhaDia = (i, v, sit) => `<div class="dia-l"><span>${i.type === 'receita' ? '▲' : '▼'} ${escH(i.description)} <small>${escH(i.category)} · ${sit}</small></span><strong>${i.type === 'receita' ? '+' : '−'} ${fmt(v)}</strong></div>`;
+const fluxoTexto = d => `<strong>${dataBR(d.iso)}: ${fmtSigned(d.saldo)}</strong>${d.ent ? ` · entra ${fmt(d.ent)}` : ''}${d.sai ? ` · sai ${fmt(d.sai)}` : ''}${d.diar ? ` · diários ${fmt(d.diar)}` : ''}`;
+function fluxoLer(iso){
+    const el = $('fx-leitura'); if (!el || !dashArgs) return;
+    const d = calcFluxo(dashArgs, dashDiarios).dias.find(x => x.iso === iso); if (d) el.innerHTML = fluxoTexto(d);
+}
+function fluxoDia(iso){ dashFluxoDia = dashFluxoDia === iso ? null : iso; redesenharDash(); }
+function calDia(iso){ dashCalDia = dashCalDia === iso ? null : iso; redesenharDash(); }
+
+// Calendário do mês: tudo que vence em cada dia, pago ou não
+function cardCalendario({ monthData, y, m, mk }){
+    const nd = new Date(y, m + 1, 0).getDate(), ini = isoDe(y, m, 1), fim = isoDe(y, m, nd), hoje = hojeISO();
+    const dias = Array.from({ length: nd }, (_, k) => ({ d: k + 1, iso: isoDe(y, m, k + 1), ent: 0, sai: 0, aberto: 0, itens: [] }));
+    monthData.forEach(i => {
+        if (i.type !== 'despesa' && i.type !== 'receita') return;
+        const st = calcPago(i, mk); if (!(st.vTot > 0)) return;
+        const venc = vencNoMes(i, y, m), iso = venc < ini ? ini : venc > fim ? fim : venc, c = dias[Number(iso.slice(8)) - 1];
+        if (i.type === 'receita') c.ent = r2(c.ent + st.vTot); else c.sai = r2(c.sai + st.vTot);
+        if (!st.paid && st.vOpen > 0) c.aberto++;
+        c.itens.push({ i, v: st.vTot, st, venc, iso });
+    });
+    const max = Math.max(1, ...dias.map(c => Math.abs(c.ent - c.sai)));
+    const forca = l => { const r = Math.abs(l) / max; return l === 0 ? 0 : r > .6 ? .5 : r > .3 ? .34 : r > .1 ? .2 : .1; };
+    const vazio = new Date(y, m, 1).getDay();
+    const sem = {}; dias.forEach(c => { const k = Math.floor((c.d - 1 + vazio) / 7); (sem[k] = sem[k] || { a: c.d, b: c.d, sai: 0, ent: 0 }); sem[k].b = c.d; sem[k].sai += c.sai; sem[k].ent += c.ent; });
+    const pes = Object.values(sem).reduce((a, b) => b.sai > a.sai ? b : a);
+    const sel = dias.find(c => c.iso === dashCalDia);
+    return `<div class="card dash-card">
+        <div class="dash-card-head"><h2>🗓 Calendário do mês</h2><span class="dash-sub">${mesExtenso()}</span></div>
+        <div class="dash-body">
+            <div class="cal-leg"><span><i style="background:var(--acc)"></i>+ entra mais</span><span><i style="background:var(--neg)"></i>− sai mais</span><span>✓ dia quitado</span><span>cor forte = valor alto</span></div>
+            <div class="cal-grid">${['dom','seg','ter','qua','qui','sex','sáb'].map(s => `<div class="cal-s">${s}</div>`).join('')}${'<div></div>'.repeat(vazio)}
+            ${dias.map(c => { const l = r2(c.ent - c.sai);
+                return `<button type="button" class="cal-d${c.iso === hoje ? ' hoje' : ''}${sel === c ? ' sel' : ''}" onclick="calDia('${c.iso}')" aria-label="Dia ${c.d}: entra ${fmt(c.ent)}, sai ${fmt(c.sai)}" title="Entra ${fmt(c.ent)} · Sai ${fmt(c.sai)}"><i style="background:${l < 0 ? 'var(--neg)' : 'var(--acc)'};opacity:${forca(l)}"></i><b>${c.d}${c.itens.length && !c.aberto ? ' ✓' : ''}</b><span>${c.itens.length ? (l > 0 ? '+' : '') + semRS(l) : ''}</span></button>`; }).join('')}</div>
+            ${sel ? `<div class="dia-det"><div class="dia-det-t"><strong>Dia ${sel.d}: entra ${fmt(sel.ent)}, sai ${fmt(sel.sai)}</strong><button type="button" class="btn btn-ghost btn-sm" onclick="calDia(null)">Fechar</button></div>${sel.itens.sort((a, b) => b.v - a.v).map(x => linhaDia(x.i, x.v, (x.st.nr || x.st.paid ? '✓ quitado' : x.st.parc ? `◐ faltam ${fmt(x.st.vOpen)}` : '○ em aberto') + (x.venc !== x.iso ? ` · data ${dataBR(x.venc)}` : ''))).join('') || '<div class="dash-sub">Nada vence neste dia.</div>'}</div>`
+                : `<div class="dash-sub">${pes.sai > 0 ? `Semana mais pesada: dias ${pes.a} a ${pes.b}, com − ${fmt(pes.sai)} de contas e + ${fmt(pes.ent)} de entradas. ` : ''}Toque num dia para ver as contas. Os gastos diários não entram aqui.</div>`}
+        </div></div>`;
+}
+
+// Aluguéis: pelas categorias escolhidas; sem escolha, reconhece pelo nome do lançamento
+const RE_ALUG = /\b(alugue(l|is)|locac(ao|oes)|salas?|lojas?|casas?|apto|apartamentos?|kitnets?|galpao)\b/;
+const ehAluguel = i => i.type === 'receita' && (Array.isArray(appAlugCats)
+    ? appAlugCats.includes(i.category) || /\balugue(l|is)\b/.test(normDesc(i.description))
+    : RE_ALUG.test(normDesc(i.description)));
+function alugCat(cat, on){
+    const s = new Set(Array.isArray(appAlugCats) ? appAlugCats : dashArgs.monthData.filter(ehAluguel).map(i => i.category));
+    on ? s.add(cat) : s.delete(cat);
+    appAlugCats = [...s]; agendarSalvarConfig({ aluguelCats: appAlugCats }); redesenharDash();
+}
+function alugAuto(){ appAlugCats = null; agendarSalvarConfig({ aluguelCats: null }); redesenharDash(); }
+function cardAlugueis({ metrics, monthData, y, m, mk }){
+    const hoje = hojeISO(), todos = monthData.filter(ehAluguel), semValor = todos.filter(i => !(Number(i.value) > 0));
+    const l = todos.filter(i => Number(i.value) > 0).map(i => {
+        const st = calcPago(i, mk), venc = vencNoMes(i, y, m), dif = isoDif(venc, hoje);
+        const s = st.paid || st.vOpen <= 0 ? 'rec' : dif < 0 ? 'atr' : 'abe';
+        return { i, st, venc, dif, s };
+    }).sort((a, b) => ({ atr: 0, abe: 1, rec: 2 })[a.s] - ({ atr: 0, abe: 1, rec: 2 })[b.s] || a.venc.localeCompare(b.venc) || a.i.description.localeCompare(b.i.description, 'pt-BR', { numeric: true }));
+    const n = s => l.filter(x => x.s === s).length, soma = (s, c) => r2(l.filter(x => !s || x.s === s).reduce((t, x) => t + Number(x.st[c]), 0));
+    const vis = dashAlugFiltro === 'todos' ? l : l.filter(x => x.s === dashAlugFiltro);
+    const atr = soma('atr', 'vOpen'), pct = metrics.receita.total > 0 ? atr / metrics.receita.total * 100 : 0;
+    const cats = [...new Set(monthData.filter(i => i.type === 'receita').map(i => i.category))].sort();
+    const usadas = new Set(todos.map(i => i.category));
+    const totVis = r2(vis.reduce((t, x) => t + (x.s === 'rec' ? x.st.vPaid : x.st.vOpen), 0));
+    return `<div class="card dash-card">
+        <div class="dash-card-head"><h2>🏠 Aluguéis: em dia e atrasados</h2><button type="button" class="btn btn-ghost btn-sm alug-esc" onclick="dashAlugEsc=!dashAlugEsc;redesenharDash()">${dashAlugEsc ? 'Pronto' : 'Escolher'}</button></div>
+        <div class="dash-body">
+            ${dashAlugEsc ? `<div class="alug-cats"><div class="dash-sub">Categorias de Receitas que são aluguel:</div>${cats.map(c => `<label><input type="checkbox" ${(Array.isArray(appAlugCats) ? appAlugCats.includes(c) : usadas.has(c)) ? 'checked' : ''} onchange="alugCat(this.dataset.c,this.checked)" data-c="${escH(c)}"> ${escH(c)}</label>`).join('')}${Array.isArray(appAlugCats) ? '<button type="button" class="btn btn-ghost btn-sm alug-esc" onclick="alugAuto()">Voltar a reconhecer pelo nome</button>' : ''}</div>` : ''}
+            <div class="fx-aviso${atr > 0 ? ' neg' : ''}">${!l.length ? 'Nenhum aluguel encontrado em Receitas. Toque em Escolher para marcar as categorias.' : atr > 0 ? `<strong>▲ ${n('atr')} em atraso, somando ${fmt(atr)}.</strong> Isso é ${fmtN(pct, 1)}% das receitas do mês.` : `<strong>✓ Ninguém em atraso.</strong> ${n('abe') ? `Faltam ${fmt(soma('abe', 'vOpen'))} que ainda vão vencer.` : 'Tudo recebido.'}`}</div>
+            <div class="radar-pills alug-f">${[['todos', 'Todos', l.length], ['atr', 'Atrasados', n('atr')], ['abe', 'A vencer', n('abe')], ['rec', 'Recebidos', n('rec')]].map(([k, t, q]) => `<button type="button" class="${dashAlugFiltro === k ? 'active' : ''}" onclick="dashAlugFiltro='${k}';redesenharDash()">${t} (${q})</button>`).join('')}</div>
+            <div class="alug-lista">${vis.map(x => { const pg = x.i.paidAt && x.i.paidAt[mk];
+                return `<div class="dia-l${x.s === 'atr' ? ' atr' : ''}"><span>${x.s === 'rec' ? '✓' : x.s === 'atr' ? '▲' : x.st.parc ? '◐' : '○'} ${escH(x.i.description)} <small>${escH(x.i.category)}</small></span><span class="alug-s">${x.s === 'rec' ? `Recebido${pg ? ' em ' + fmtVenc(pg) : ''}` : x.s === 'atr' ? `<b>ATRASADO ${-x.dif} ${x.dif === -1 ? 'dia' : 'dias'}</b>` : x.dif === 0 ? 'Vence hoje' : `Vence ${fmtVenc(x.venc)}`}</span><strong>${fmt(x.s === 'rec' ? x.st.vPaid : x.st.vOpen)}</strong></div>`; }).join('') || (l.length ? '<div class="dash-sub">Nenhum neste filtro.</div>' : '')}</div>
+            ${l.length ? `<div class="alug-tot"><span>${dashAlugFiltro === 'todos' ? 'Total' : 'Total do filtro'}</span><strong>${fmt(totVis)}</strong></div>` : ''}
+            ${semValor.length ? `<div class="dash-sub">Sem valor neste mês: ${semValor.map(i => escH(i.description)).join(', ')}.</div>` : ''}
+        </div></div>`;
+}
+
+// Patrimônio (bens realizados) e dívidas em aberto até uma data; sem data, a posição de agora
+function posicaoCC(ate){
+    const vale = r => !r.prevista && (!ate || String(r.l.data || '') <= ate);
+    const saldo = c => c.rows.filter(vale).reduce((s, r) => s + (r.l.mov === 's' ? -1 : 1) * ccVal(r.l), 0);
+    return { pat: r2(ccContas('patrimonio').filter(c => !c.prev).reduce((s, c) => s + saldo(c), 0)),
+             div: r2(ccContas('divida').reduce((s, c) => s + Math.max(0, saldo(c)), 0)) };
+}
+function serie12(totalBank, tipo){
+    const trab = mesTrab(), out = [];
+    for (let k = -11; k <= 0; k++) {
+        const mk = mkSoma(trab, k), [y, m] = mk.split('-').map(Number), h = financialData.find(i => i.type === 'historico' && i.baseMonthKey === mk);
+        let v = null;
+        if (k === 0 || (h && h.bancos !== undefined)) {
+            const b = k === 0 ? totalBank : Number(h.bancos);
+            if (tipo === 'bancos') v = b;
+            else { const p = k !== 0 && h.pat !== undefined && h.div !== undefined ? h : posicaoCC(k === 0 ? null : isoDe(y, m, new Date(y, m + 1, 0).getDate())); v = r2(b + Number(p.pat) - Number(p.div)); }
+        }
+        out.push({ mk, rot: `${MESES_ABREV[m]}/${String(y).slice(2)}`, v });
+    }
+    return out;
+}
+function card12({ totalBank }){
+    const dash12 = window.dash12Sel || (sigiloBloqueado() || ccAntigos().length ? 'bancos' : 'liq');
+    const cab = `<div class="dash-card-head"><h2>📈 Últimos 12 meses</h2><div class="radar-pills"><button type="button" class="${dash12 === 'liq' ? 'active' : ''}" onclick="dash12Sel='liq';redesenharDash()">Patrimônio líquido</button><button type="button" class="${dash12 === 'bancos' ? 'active' : ''}" onclick="dash12Sel='bancos';redesenharDash()">Só bancos</button></div></div>`;
+    const caixa = c => `<div class="card dash-card dash-wide">${cab}<div class="dash-body">${c}</div></div>`;
+    if (dash12 === 'liq' && sigiloBloqueado()) return caixa(`<div class="sigilo-lock"><div style="font-size:28px;">🔒</div><strong>Patrimônio reservado</strong><span>Digite a senha extra para ver os valores.</span><button type="button" class="btn btn-primary" onclick="pedirSigilo('dash')">Desbloquear</button></div>`);
+    if (dash12 === 'liq' && ccAntigos().length) return caixa('<div class="dash-empty">Converta Patrimônio e Dívidas para o formato de conta corrente para ver esta linha.</div>');
+    const s = serie12(totalBank, dash12), pts = s.map((x, k) => ({ ...x, k })).filter(x => x.v !== null);
+    const W = larguraDash(), H = 220, L = 50, R = 30, T = 26, B = 26, pw = W - L - R, ph = H - T - B;
+    const e = escalaY(Math.min(...pts.map(p => p.v)), Math.max(...pts.map(p => p.v))), Y = v => T + (e.b - v) / (e.b - e.a) * ph, X = k => L + 14 + (pw - 14) * k / 11;
+    const a = pts[0], b = pts[pts.length - 1], dif = r2(b.v - a.v), sub = pts.filter((p, k) => k && p.v > pts[k - 1].v).length;
+    const rotula = p => p === a || p === b;
+    return caixa(`${pts.length > 1 ? `<div class="fx-aviso${dif < 0 ? ' neg' : ''}"><strong>${dif > 0 ? '▲ Subiu' : dif < 0 ? '▼ Caiu' : '= Ficou igual'}${dif ? ' ' + fmt(Math.abs(dif)) : ''} de ${a.rot} até agora.</strong> ${pts.length > 2 ? `Subiu em ${sub} de ${pts.length - 1} meses.` : ''}</div>` : ''}
+        <svg class="trend-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${dash12 === 'liq' ? 'Patrimônio líquido' : 'Saldo dos bancos'} por mês">
+        ${e.t.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="${v === 0 ? 'var(--txt)' : 'var(--bor)'}"/><text x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--mut)">${semRS(v)}</text>`).join('')}
+        ${s.map((x, k) => W < 520 && (11 - k) % (W < 340 ? 3 : 2) ? '' : `<text x="${X(k).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--mut)">${x.rot}</text>`).join('')}
+        ${pts.length > 1 ? `<polyline fill="none" stroke="var(--acc)" stroke-width="2" points="${pts.map(p => `${X(p.k).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ')}"/>` : ''}
+        ${pts.map(p => `<circle cx="${X(p.k).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="5" fill="${p.v < 0 ? 'var(--neg)' : 'var(--acc)'}" stroke="var(--sup)" stroke-width="2"><title>${p.rot}: ${fmtSigned(p.v)}</title></circle>${rotula(p) ? `<text x="${X(p.k).toFixed(1)}" y="${(Y(p.v) - 11).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--txt)" stroke="var(--sup)" stroke-width="4" paint-order="stroke">${semRS(p.v)}</text>` : ''}`).join('')}
+        </svg>
+        <div class="dash-sub">${dash12 === 'liq' ? 'Bens + bancos − dívidas em aberto. Previstos não entram.' : 'Soma dos saldos dos bancos.'}${pts.length < 12 ? ` O app só tem registro a partir de ${a.rot}; a linha ganha um ponto a cada mês encerrado.` : ''} O último ponto é a posição de agora.</div>`);
+}
+
+// ─── Escurecer a tela: 0 a 100 (100 ainda deixa ver um pouco, para dar para voltar) ───
+let appEscuro = 0;
+function aplicarEscuro(v){
+    appEscuro = Math.min(100, Math.max(0, Math.round(Number(v) || 0)));
+    $('escurecer-tela').style.opacity = appEscuro * .0088;
+    const r = $('escuro-faixa'), t = $('escuro-num');
+    if (r) { r.value = appEscuro; r.setAttribute('aria-valuetext', `${appEscuro}%`); }
+    if (t) t.textContent = `${appEscuro}%`;
+}
+function salvarEscuro(v){ aplicarEscuro(v); agendarSalvarConfig({ escuro: appEscuro }); }
+
+// ══════════════════════════════════════════════════════
+//  COMANDOS DE VOZ (v1.36.0)
+//  A fala vira texto no próprio navegador. Nenhum comando grava sozinho:
+//  o app mostra o que entendeu e só quita depois do toque em Confirmar.
+// ══════════════════════════════════════════════════════
+const VozAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+let vozRec = null, vozGravando = false;
+const vozStatus = t => { $('voz-status').textContent = t; };
+function vozAbrir(){
+    if (!dataLoaded) return toast('Aguarde os dados do Sheets carregarem.', 'error');
+    $('modal-voz').classList.remove('hidden');
+    $('voz-texto').value = ''; $('voz-result').innerHTML = '';
+    vozOuvir();
+}
+function vozParar(){ const r = vozRec; vozRec = null; if (r) { r.onresult = r.onerror = r.onend = null; try { r.abort(); } catch(e) {} } $('voz-mic').classList.remove('on'); $('voz-mic').textContent = '🎤 Falar'; }
+function vozFechar(){ vozParar(); $('modal-voz').classList.add('hidden'); }
+function vozOuvir(){
+    if (vozRec) { vozParar(); return vozStatus('Parado. Toque em Falar para tentar de novo.'); }
+    if (!VozAPI) { $('voz-mic').style.display = 'none'; return vozStatus('Este navegador não entende voz. Escreva o comando ou use o Chrome.'); }
+    const r = vozRec = new VozAPI();
+    let final = '', erro = '';
+    r.lang = 'pt-BR'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    r.onresult = e => { const t = [...e.results].map(x => x[0].transcript).join(' ').trim(); $('voz-texto').value = t; if (e.results[e.results.length - 1].isFinal) final = t; };
+    r.onerror = e => { erro = ({ 'not-allowed': 'O microfone está bloqueado. Libere o microfone para este site no navegador.', 'service-not-allowed': 'O navegador não permitiu o reconhecimento de voz.', 'no-speech': 'Não ouvi nada. Toque em Falar e tente de novo.', 'audio-capture': 'Nenhum microfone encontrado.', 'network': 'Sem conexão com o serviço de voz do navegador.' })[e.error] || 'Não consegui ouvir. Tente de novo.'; };
+    r.onend = () => { if (vozRec !== r) return; vozParar(); if (erro) return vozStatus(erro); const t = final || $('voz-texto').value; t ? vozEntender(t) : vozStatus('Não ouvi nada. Toque em Falar e tente de novo.'); };
+    $('voz-mic').classList.add('on'); $('voz-mic').textContent = '⏹ Parar'; $('voz-result').innerHTML = '';
+    vozStatus('Ouvindo… fale o comando.');
+    try { r.start(); } catch(e) { vozParar(); vozStatus('Não consegui abrir o microfone.'); }
+}
+const VOZ_FORA = new Set('a o as os um uma de da do das dos em no na nos nas para pra por com que e eu me ja ai la favor hoje mes conta contas divida dividas despesa despesas receita receitas valor reais real r tal claude pode vai'.split(' '));
+const VOZ_ABAS = { dashboard: 'Dashboard', inicio: 'Dashboard', despesa: 'Despesas', despesas: 'Despesas', receita: 'Receitas', receitas: 'Receitas', fixos: 'DespesasFixas', fixas: 'DespesasFixas', divida: 'Dividas', dividas: 'Dividas', patrimonio: 'Patrimonio', anotacoes: 'Notas', notas: 'Notas', configuracao: 'Configuracoes', configuracoes: 'Configuracoes' };
+const vozPalavras = t => normDesc(t).replace(/(\d)\.(\d{3})\b/g, '$1$2').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+function vozParecida(a, b){           // igual, começo igual ou uma letra de diferença (só palavras longas)
+    if (a === b) return 1;
+    if (/\d/.test(a + b)) return 0;
+    if (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a))) return .8;
+    if (a.length < 5 || Math.abs(a.length - b.length) > 1) return 0;
+    let i = 0; while (i < a.length && a[i] === b[i]) i++;
+    let j = 0; while (j < Math.min(a.length, b.length) - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+    return Math.max(a.length, b.length) - i - j <= 1 ? .7 : 0;
+}
+function vozInterpretar(texto){
+    const w = vozPalavras(texto), tem = re => w.some(x => re.test(x));
+    if (tem(/^(abr(a|e|ir)|mostr(a|e|ar)|ir|va)$/)) { const aba = w.map(x => VOZ_ABAS[x]).find(Boolean); if (aba) return { acao: 'aba', aba }; }
+    let tipos = null;
+    if (tem(/^(receb(i|er|a|e|eu|ido|ida)|entrou|pagou|pagaram)$/)) tipos = ['receita'];
+    else if (tem(/^(quit(e|a|ar|ei|ado|ada|ou)|pag(ue|a|ar|uei|o)|baixa|baixar)$/)) tipos = tem(/^quit/) || tem(/^baixa/) ? ['despesa', 'receita'] : ['despesa'];
+    // só o primeiro verbo sai da busca: em "quitar mercado pago", "pago" faz parte do nome
+    const iv = w.findIndex(x => /^(quit(e|a|ar|ei|ado|ada|ou)|pag(ue|a|ar|uei|o|ou|aram)|receb(i|er|a|e|eu|ido|ida)|entrou|baixa|baixar)$/.test(x));
+    if (tipos) return { acao: 'quitar', tipos, termos: w.filter((x, k) => k !== iv && !VOZ_FORA.has(x) && !/^(dar|marcar|marque|marca|como)$/.test(x)) };
+    if (tem(/^(saldo|saldos|resumo|quanto|falta)$/)) return { acao: 'resumo' };
+    return { acao: null };
+}
+function vozBuscar(tipos, termos){
+    const [y, m] = mesTrab().split('-').map(Number), mk = mesTrab();
+    const l = ativosNoMes(tipos, mk).filter(i => Number(i.value) > 0).map(i => {
+        const d = vozPalavras(i.description), c = vozPalavras(i.category);
+        const p = termos.map(t => Math.max(0, ...d.map(x => vozParecida(t, x)), ...c.map(x => vozParecida(t, x) * .6), /^\d+$/.test(t) && Number(t) === Number(i.value) ? .9 : 0));
+        // número dito tem de bater (sala 104 não pode trazer a sala 101)
+        const junto = d.join(' '), numOk = termos.every((t, k) => !/^\d+$/.test(t) || p[k] > 0 || new RegExp(`[a-z]${t}\\b`).test(junto) && (p[k] = 1));
+        if (!numOk) return { i, nota: 0 };
+        const nota = p.reduce((a, b) => a + b, 0) / Math.max(1, termos.length);
+        const exata = termos.length && d.length === termos.length && nota >= .99;
+        return { i, nota: exata ? nota + .1 : nota, venc: vencNoMes(i, y, m), aberto: saldoEm(i, mk) };
+    }).filter(x => x.nota >= .5);
+    const ab = l.filter(x => x.aberto > 0).sort((a, b) => b.nota - a.nota || a.venc.localeCompare(b.venc));
+    const topo = ab.length ? ab[0].nota : 0;
+    return { abertos: ab.filter(x => x.nota >= topo - .15).slice(0, 8), topo, quitados: l.filter(x => x.aberto <= 0 && x.nota >= topo).sort((a, b) => b.nota - a.nota) };
+}
+function vozEntender(texto){
+    const out = $('voz-result'), t = String(texto || '').trim(); out.innerHTML = '';
+    if (!t) return vozStatus('Fale ou escreva um comando.');
+    vozStatus('Entendi assim:');
+    const c = vozInterpretar(t);
+    if (c.acao === 'aba') { vozFechar(); return openTab(null, c.aba); }
+    if (c.acao === 'resumo') {
+        const p = pendenciasDoMes(mesTrab()), b = r2(financialData.filter(i => i.type === 'conta').reduce((s, i) => s + (Number(i.value) || 0), 0));
+        out.innerHTML = `<div class="dia-l"><span>Saldo nos bancos</span><strong>${fmtSigned(b)}</strong></div><div class="dia-l"><span>▲ Falta receber</span><strong>+ ${fmt(p.rec)}</strong></div><div class="dia-l"><span>▼ Falta pagar</span><strong>− ${fmt(p.pag)}</strong></div>`;
+        return;
+    }
+    if (c.acao !== 'quitar') { vozStatus('Não reconheci o comando.'); out.innerHTML = '<p>Comece com quitar, paguei, recebi, abrir ou saldo.</p>'; return; }
+    if (vendoFechado()) { vozStatus('Este mês está fechado.'); out.innerHTML = '<p>Volte ao mês de trabalho para quitar.</p>'; return; }
+    if (!c.termos.length) { vozStatus('Faltou dizer qual conta.'); out.innerHTML = '<p>Exemplo: quitar condomínio.</p>'; return; }
+    const r = vozBuscar(c.tipos, c.termos);
+    const mk = mesTrab(), feitas = r.quitados.filter(x => x.nota > r.topo && x.nota >= .8).slice(0, 4);   // bate melhor que as abertas
+    const jaFeitas = feitas.map(x => `<div class="dia-l"><span>${naoReal(x.i, mk) ? '🚫' : '✓'} ${escH(x.i.description)} <small>${naoReal(x.i, mk) ? 'marcada como NÃO REALIZADA' : 'já quitada'}</small></span><strong>${fmt(x.i.value)}</strong></div>`).join('');
+    if (feitas.length) { vozStatus('Essa não está em aberto.'); out.innerHTML = jaFeitas; return; }
+    if (!r.abertos.length) {
+        vozStatus('Não achei essa conta em aberto.');
+        out.innerHTML = `<p>Procurei nos lançamentos em aberto e com valor, em Despesas e Receitas de ${nomeMes(mk)}. As contas da aba Dívidas ainda não são quitadas por voz.</p>`;
+        return;
+    }
+    const certa = r.topo >= .8, uma = certa && r.abertos.length === 1;
+    vozStatus(uma ? 'Confira antes de confirmar:' : !certa ? 'Não achei exatamente essa. É alguma destas?' : `Achei ${r.abertos.length} parecidas. Escolha qual:`);
+    out.innerHTML = r.abertos.map(x => `<label class="voz-op"><input type="radio" name="voz-op" value="${escH(x.i.id)}" ${uma ? 'checked' : ''} onchange="$('voz-ok').disabled=false"><span><strong>${escH(x.i.description)}</strong><small>${x.i.type === 'receita' ? '▲ Receita' : '▼ Despesa'} · ${escH(x.i.category)} · vence ${fmtVenc(x.venc)}</small></span><b>${fmt(x.aberto)}</b></label>`).join('')
+        + `<button type="button" class="btn btn-primary" id="voz-ok" style="width:100%;margin-top:8px;" onclick="vozConfirmar()" ${uma ? '' : 'disabled'}>✓ Confirmar quitação</button>`;
+}
+async function vozConfirmar(){
+    const op = document.querySelector('input[name="voz-op"]:checked'); if (!op || vozGravando) return;
+    const mk = mesTrab(), i = financialData.find(x => x.id === op.value);
+    if (!i || saldoEm(i, mk) <= 0 || vendoFechado()) { vozFechar(); return toast('Essa conta mudou enquanto você confirmava. Nada foi alterado.', 'error', 6000); }
+    vozGravando = true;
+    const nome = i.description, v = saldoEm(i, mk), rec = i.type === 'receita';
+    vozFechar();
+    try {
+        await togglePaid(i.id, mk);
+        const d = financialData.find(x => x.id === op.value);
+        if (d && estaQuitado(d, mk)) toast(`✓ ${nome}: ${fmt(v)} ${rec ? 'recebido' : 'pago'} e salvo.`, 'success', 6000);
+    } finally { vozGravando = false; }
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('modal-voz').classList.contains('hidden')) vozFechar(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && vozRec) { vozParar(); vozStatus('Parado. Toque em Falar para tentar de novo.'); } });
+let _dashTmr = null;
+window.addEventListener('resize', () => { clearTimeout(_dashTmr); _dashTmr = setTimeout(() => { if (activeTabName === 'Dashboard') redesenharDash(); }, 200); });
 
 // ══════════════════════════════════════════════════════
 //  UTILITÁRIOS DE DATA E NÚMERO
@@ -5626,6 +6060,7 @@ function openTab(e, name) {
     toggleMoreSheet(false);
     updateFab();
     if(editModeId) cancelEdit();
+    if (name === 'Dashboard') redesenharDash();
     if (name === 'Notas') renderQuadro();   // mede as formas com a aba visível
     if (window.innerWidth <= 720) window.scrollTo({ top: 0, behavior: 'instant' });
 }
@@ -5851,7 +6286,8 @@ async function encerrarMes(){
     const ok = await commit(d => {
         // Guarda 1 linha-resumo compacta do mês encerrado para o gráfico de histórico
         const hIdx = d.findIndex(i => i.type === 'historico' && i.baseMonthKey === mk);
-        const hItem = { id: `hist_${mk}`, type: 'historico', baseMonthKey: mk, description: nomeMes(mk), rec: recH, desp: despH, diarios: diarH, saldo: salH, bancos: bancosH };
+        const hItem = { id: `hist_${mk}`, type: 'historico', baseMonthKey: mk, description: nomeMes(mk), rec: recH, desp: despH, diarios: diarH, saldo: salH, bancos: bancosH,
+            ...(ccAntigos().length ? {} : posicaoCC()) };   // v1.36.0: patrimônio e dívidas para a linha de 12 meses
         if (hIdx > -1) d[hIdx] = hItem; else d.push(hItem);
         let cfg = d.find(i => i.type === 'config');
         if (!cfg) { cfg = { id:'config', type:'config' }; d.push(cfg); }
