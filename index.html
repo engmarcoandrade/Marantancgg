@@ -136,17 +136,20 @@ body.mes-fechado #current-month::after{content:" 🔒"}
 body.privado main .kpi > :not(.kpi-label),
 body.privado main section:not(#Configuracoes) .card:not(:has(> form)) > :not(h2):not(.dash-card-head):not(table),
 body.privado main section:not(#Configuracoes) .card:not(:has(> form)) > table > tbody,
+body.privado main .fx-box table > tbody,body.privado main .fx-box .fx-total strong,
 body.privado main .summary-strip strong,body.privado main .summary-strip .pat-sum-prev{transition:filter .2s,opacity .2s}
 @media (hover:hover){
 body.privado main .kpi:not(:hover):not(.revelado) > :not(.kpi-label),
 body.privado main section:not(#Configuracoes) .card:not(:has(> form)):not(:hover):not(.revelado) > :not(h2):not(.dash-card-head):not(table),
 body.privado main section:not(#Configuracoes) .card:not(:has(> form)):not(:hover):not(.revelado) > table > tbody,
+body.privado main .fx-box:not(:hover):not(.revelado) table > tbody,body.privado main .fx-box:not(:hover):not(.revelado) .fx-total strong,
 body.privado main .summary-strip:not(:hover):not(.revelado) strong,body.privado main .summary-strip:not(:hover):not(.revelado) .pat-sum-prev{filter:blur(7px);opacity:.7;user-select:none;pointer-events:none}
 }
 @media (hover:none){
 body.privado main .kpi:not(.revelado) > :not(.kpi-label),
 body.privado main section:not(#Configuracoes) .card:not(:has(> form)):not(.revelado) > :not(h2):not(.dash-card-head):not(table),
 body.privado main section:not(#Configuracoes) .card:not(:has(> form)):not(.revelado) > table > tbody,
+body.privado main .fx-box:not(.revelado) table > tbody,body.privado main .fx-box:not(.revelado) .fx-total strong,
 body.privado main .summary-strip:not(.revelado) strong,body.privado main .summary-strip:not(.revelado) .pat-sum-prev{filter:blur(7px);opacity:.7;user-select:none;pointer-events:none}
 }
 
@@ -548,6 +551,18 @@ span.cell-edit{display:inline-block;padding:1px 5px;margin:-1px -5px}
 .fx-box .cat-row td:first-child{white-space:normal}
 .fx-barra{height:12px;border-radius:6px;background:var(--bor);overflow:hidden;margin:8px 0 4px}
 .fx-barra>i{display:block;height:100%;background:var(--tit)}
+/* ── Cenários de estudo (v1.33.0) ── estudo = borda tracejada + selo escrito */
+.fx-cen{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 12px;border-bottom:1.5px solid var(--bor)}
+.fx-cen-nav{display:flex;align-items:center;gap:6px;flex:1 1 100%}
+.fx-cen-nome{flex:1;min-width:0;text-align:center;font-weight:800;font-size:13.5px;overflow-wrap:anywhere}
+.fx-cen-nome small{display:block;font-size:10.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.fx-cen .filter-btn{padding:5px 10px;font-size:12px}
+.fx-cen .fx-cen-nav .filter-btn{min-width:40px;font-size:14px}
+.fx-cen .filter-btn:disabled{opacity:.35;cursor:default}
+.fx-box.estudo{border-style:dashed}
+.fx-box.estudo .fx-painel .fx-acoes{display:none}
+.fx-combo{font-size:13px;margin-bottom:8px}
+.fx-combo .selo{display:inline-block;border:1.5px dashed var(--txt);border-radius:6px;padding:0 7px;margin-left:6px;font-size:11px;font-weight:800;letter-spacing:.06em}
 @media (max-width:900px){ .fx-grid{grid-template-columns:minmax(0,1fr)} .fx-kpis{grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media (max-width:700px){ .fx-box .col-pct{display:none} .fx-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .fx-form .form-field:first-child{grid-column:1/-1} .fx-form .fx-btns{grid-column:1/-1} }
 .pat-rend{display:flex;gap:0}
@@ -1189,6 +1204,7 @@ body[data-estilo="grafite"] nav button.tab-link.active{ border-bottom-color:var(
     <!-- FIXOS (v1.14.0 / compacto v1.15.0) — despesas e receitas fixas lado a lado. Só planejamento:
          não entram nos totais do mês e não são apagados ao encerrar o mês -->
     <section id="DespesasFixas" class="tab-content">
+        <div class="fx-combo" id="fx-combo"></div>
         <div class="fx-kpis">
             <div class="kpi"><div class="kpi-label">⬆ Receitas fixas / mês</div>
                 <div class="fx-kv"><span class="kpi-value" id="fxk-rec">R$ 0,00</span><span class="fx-ano"><span id="fxk-rec-ano">R$ 0,00</span> /ano</span></div></div>
@@ -1209,6 +1225,7 @@ body[data-estilo="grafite"] nav button.tab-link.active{ border-bottom-color:var(
                         <button type="button" class="btn btn-primary btn-sm fx-toggle" id="toggle-fixa" onclick="fxPainel('fixa')" aria-expanded="false" title="Abrir/fechar a caixa de lançamento">＋ Lançar</button>
                     </div>
                 </div>
+                <div class="fx-cen" id="cen-fixa"></div>
                 <div class="fx-painel" id="painel-fixa">
                     <form class="fx-form" onsubmit="salvarFixo(event,'fixa')">
                         <div class="form-field"><label>Descrição</label><input id="desc-fixa" placeholder="Ex: Condomínio" required></div>
@@ -1238,6 +1255,7 @@ body[data-estilo="grafite"] nav button.tab-link.active{ border-bottom-color:var(
                         <button type="button" class="btn btn-primary btn-sm fx-toggle" id="toggle-fixar" onclick="fxPainel('fixar')" aria-expanded="false" title="Abrir/fechar a caixa de lançamento">＋ Lançar</button>
                     </div>
                 </div>
+                <div class="fx-cen" id="cen-fixar"></div>
                 <div class="fx-painel" id="painel-fixar">
                     <form class="fx-form" onsubmit="salvarFixo(event,'fixar')">
                         <div class="form-field"><label>Descrição</label><input id="desc-fixar" placeholder="Ex: Aluguel da casa" required></div>
@@ -1260,7 +1278,7 @@ body[data-estilo="grafite"] nav button.tab-link.active{ border-bottom-color:var(
                 </table>
             </div>
         </div>
-        <p class="mis-note">Só planejamento: <strong>não entra</strong> nos totais do mês nem no Dashboard, e <strong>não é apagado</strong> ao encerrar o mês. Use <strong>＋ Lançar</strong> para abrir a caixa de lançamento, importar ou enviar. O <strong>⇧ Enviar</strong> mostra uma prévia e só mexe nos lançamentos que vieram daqui.</p>
+        <p class="mis-note">Só planejamento: <strong>não entra</strong> nos totais do mês nem no Dashboard, e <strong>não é apagado</strong> ao encerrar o mês. Os <strong>cenários</strong> (◀ ▶) são só para estudo: apenas a lista <strong>Atual (oficial)</strong> é enviada para os meses. Use <strong>＋ Lançar</strong> para abrir a caixa de lançamento, importar ou enviar. O <strong>⇧ Enviar</strong> mostra uma prévia e só mexe nos lançamentos que vieram daqui.</p>
     </section>
 
     <!-- NOTAS -->
@@ -1529,6 +1547,10 @@ const TABS = [
 //                      receita fixa vai para Receitas ou Locações conforme a categoria
 //   1.13.0 (24/11/2026) Linhas de categoria em faixa escura com letra branca (destaque por claridade, não por cor)
 //   1.12.0 (23/11/2026) Botões A− / A+ para diminuir/aumentar a letra (80% a 150%, lembra no aparelho)
+//   1.33.0 (30/12/2026) Fixos: cenários de estudo com nome, separados para receitas e despesas (setas ◀ ▶); o resumo da aba
+//                       usa a combinação escolhida. Não entram nos meses nem no Dashboard. A lista "Atual (oficial)" segue
+//                       sendo a única do Importar/Enviar. Esmaecer passou a cobrir as listas da aba Fixos.
+//                        Registro type:'cenario'. Sem mudança no Apps Script.
 //   1.32.0 (30/12/2026) Anotações: Quadro de ações (brainstorm) com círculos e retângulos de tamanho livre, que não é do mês
 //                       (registro único type:'quadro'); Patrimônio: botão para recolher/abrir o relógio da meta de cada conta;
 //                       botão Sair (e ESC duas vezes) cobre a tela e vai para o Google; Despesas, Receitas e Anotações também
@@ -1560,7 +1582,7 @@ const TABS = [
 //   1.5.0 (20/11/2026) Aparência: 4 estilos visuais (Padrão, Planilha, Windows, Grafite) — Config. ou botão 🎨
 //   1.4.0 (20/11/2026) Mês único de trabalho: sem setas de mês; o mês fica salvo no Sheets e só muda ao "Encerrar o mês"
 // ══════════════════════════════════════════════════════
-const APP_VERSAO = '1.32.0';
+const APP_VERSAO = '1.33.0';
 const APP_VERSAO_DATA = '30/12/2026';
 document.querySelectorAll('[data-versao]').forEach(el => {
     el.textContent = el.dataset.versao === 'longa'
@@ -1609,6 +1631,7 @@ function aplicarConfigDoSheets(){
     appDashOrder = Array.isArray(cfg.dashOrder) ? cfg.dashOrder.slice() : null;
     appFormMin   = (cfg.formMin && typeof cfg.formMin === 'object') ? { ...cfg.formMin } : {};
     appTabVis    = (cfg.tabVisibility && typeof cfg.tabVisibility === 'object') ? { ...cfg.tabVisibility } : {};
+    appCenSel    = { fixa:'', fixar:'', ...(cfg.cenSel && typeof cfg.cenSel === 'object' ? cfg.cenSel : {}) };
     appMetaMin   = (cfg.metaMin && typeof cfg.metaMin === 'object') ? { ...cfg.metaMin } : {};
     modoPrivado  = !!cfg.privado;
     const di = $('daily-rate'); if (di) di.value = daily();
@@ -1667,7 +1690,7 @@ async function alternarPrivado(){
 
 // Bloco que o modo privado desfoca (espelha os seletores do CSS)
 function blocoProtegido(el){
-    const b = el.closest('main .kpi, main .card, main .summary-strip');
+    const b = el.closest('main .kpi, main .card, main .summary-strip, main .fx-box');
     if (!b) return null;
     if (b.classList.contains('card')) {
         if (b.closest('#Configuracoes')) return null;
@@ -2826,8 +2849,10 @@ function editInlineFixo(el, k, id, field) {
     if (!dataLoaded) return toast('Aguarde os dados do Sheets carregarem.', 'error');
     if (el.dataset.editing === '1') return;
     const cfg = FX[k];
-    const item = financialData.find(x => x.id === id && x.type === cfg.tipo);
+    const cid = cenSel(k)?.id || '';
+    const item = fxAchar(financialData, k, cid, id);
     if (!item) return;
+    const sinc = (d, i, campos) => cid ? { linhas: 0, valorPulado: 0 } : propagarFixa(d, i, k, campos);
     el.dataset.editing = '1';
 
     const inp = document.createElement('input');
@@ -2856,7 +2881,7 @@ function editInlineFixo(el, k, id, field) {
             if (!novo) { toast('A descrição não pode ficar vazia.', 'error'); updateView(); return; }
             if (novo === item.description) { updateView(); return; }
             let sync = { linhas: 0, valorPulado: 0 };
-            const ok = await commit(d => { const i = d.find(x => x.id === id && x.type === cfg.tipo); if (i) { i.description = novo; sync = propagarFixa(d, i, k, ['description']); } });
+            const ok = await commit(d => { const i = fxAchar(d, k, cid, id); if (i) { i.description = novo; sync = sinc(d, i, ['description']); } });
             if (ok) toast(msgSync(sync, cfg, 'Nome alterado.'), 'success', sync.linhas ? 5000 : 2000);
         } else if (field === 'dia') {
             const raw = inp.value.trim();
@@ -2864,14 +2889,14 @@ function editInlineFixo(el, k, id, field) {
             if (raw && !novo) { toast('Dia deve ser de 1 a 31 (ou vazio).', 'error'); updateView(); return; }
             if ((item.dia || null) === novo) { updateView(); return; }
             let sync = { linhas: 0, valorPulado: 0 };
-            const ok = await commit(d => { const i = d.find(x => x.id === id && x.type === cfg.tipo); if (!i) return; if (novo) i.dia = novo; else delete i.dia; sync = propagarFixa(d, i, k, ['dia']); });
+            const ok = await commit(d => { const i = fxAchar(d, k, cid, id); if (!i) return; if (novo) i.dia = novo; else delete i.dia; sync = sinc(d, i, ['dia']); });
             if (ok) toast(msgSync(sync, cfg, 'Dia atualizado.'), 'success', sync.linhas ? 5000 : 2000);
         } else if (field === 'val') {
             const bruto = parseBR(inp.value), novo = isNaN(bruto) ? NaN : r2(bruto);
             if (isNaN(novo) || novo <= 0) { toast('Informe um valor maior que zero.', 'error'); updateView(); return; }
             if (novo === r2(item.value)) { updateView(); return; }
             let sync = { linhas: 0, valorPulado: 0 };
-            const ok = await commit(d => { const i = d.find(x => x.id === id && x.type === cfg.tipo); if (i) { i.value = novo; sync = propagarFixa(d, i, k, ['value']); } });
+            const ok = await commit(d => { const i = fxAchar(d, k, cid, id); if (i) { i.value = novo; sync = sinc(d, i, ['value']); } });
             if (ok) toast(msgSync(sync, cfg, 'Valor atualizado.'), 'success', sync.linhas || sync.valorPulado ? 6000 : 2000);
         }
     };
@@ -3271,6 +3296,91 @@ const FX = {
              cats: () => (categories.receita || []), destino: () => 'receita' }
 };
 const fxEdit = { fixa: null, fixar: null };
+
+// ── Cenários de estudo (v1.33.0) ──
+// Cada cenário é um registro {type:'cenario', lado:'fixa'|'fixar', nome, itens:[...]}.
+// Nada do mês lê esse tipo. A lista oficial (type 'fixa'/'fixar') não muda.
+let appCenSel = { fixa:'', fixar:'' };
+const CEN_OFICIAL = 'Atual (oficial)';
+const cenarios = k => financialData.filter(i => i.type === 'cenario' && i.lado === k);
+const cenSel = k => cenarios(k).find(c => c.id === appCenSel[k]) || null;
+const cenNome = k => cenSel(k)?.nome || CEN_OFICIAL;
+const fxItens = k => { const c = cenSel(k); return c ? (c.itens || []) : financialData.filter(i => i.type === FX[k].tipo); };
+// cid = cenário em que a ação começou ('' = oficial); d = cópia dos dados dentro do commit
+const fxLista = (d, k, cid) => cid ? (d.find(c => c.type === 'cenario' && c.id === cid)?.itens || []) : d.filter(i => i.type === FX[k].tipo);
+const fxAchar = (d, k, cid, id) => fxLista(d, k, cid).find(x => x.id === id);
+const cenNovoId = p => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+function renderCenario(k){
+    const el = $(`cen-${k}`); if (!el) return;
+    const lista = cenarios(k), sel = cenSel(k), pos = sel ? lista.indexOf(sel) + 1 : 0;
+    $(`box-${k}`).classList.toggle('estudo', !!sel);
+    el.innerHTML = `<div class="fx-cen-nav">
+            <button type="button" class="filter-btn" onclick="cenNav('${k}',-1)" aria-label="Cenário anterior" title="Cenário anterior"${pos === 0 ? ' disabled' : ''}>◀</button>
+            <div class="fx-cen-nome">${escH(cenNome(k))}<small>${sel ? 'cenário de estudo' : 'vai para os meses'} · ${pos + 1} de ${lista.length + 1}</small></div>
+            <button type="button" class="filter-btn" onclick="cenNav('${k}',1)" aria-label="Próximo cenário" title="Próximo cenário"${pos === lista.length ? ' disabled' : ''}>▶</button>
+        </div>
+        <button type="button" class="filter-btn" onclick="cenCriar('${k}',true)" title="Cria um cenário com uma cópia do que está na tela">＋ Cópia</button>
+        <button type="button" class="filter-btn" onclick="cenCriar('${k}',false)" title="Cria um cenário sem nenhum item">＋ Em branco</button>
+        ${sel ? `<button type="button" class="filter-btn" onclick="cenRenomear('${k}')">✎ Nome</button>
+        <button type="button" class="filter-btn" onclick="cenExcluir('${k}')">× Excluir cenário</button>` : ''}`;
+}
+function cenTrocar(k, id){
+    cancelarFixo(k);
+    appCenSel[k] = id;
+    renderFixos();
+    agendarSalvarConfig({ cenSel: { ...appCenSel } });
+}
+function cenNav(k, dir){
+    const ids = ['', ...cenarios(k).map(c => c.id)], at = ids.indexOf(cenSel(k)?.id || '');
+    const n = at + dir; if (n < 0 || n >= ids.length) return;
+    cenTrocar(k, ids[n]);
+}
+function cenPedirNome(k, atual){
+    const r = prompt(atual ? 'Novo nome do cenário:' : `Nome do novo cenário de ${FX[k].lancs}:`, atual || '');
+    if (r === null) return null;
+    const n = r.trim().slice(0, 40);
+    if (!n) return null;
+    const igual = x => normDesc(x) === normDesc(n);
+    if (n !== atual && (igual(CEN_OFICIAL) || igual('Atual') || cenarios(k).some(c => c.nome !== atual && igual(c.nome)))) { toast('Já existe um cenário com esse nome.', 'error'); return null; }
+    return n;
+}
+function cenGravarSel(d){
+    let cfg = d.find(i => i.type === 'config');
+    if (!cfg) { cfg = { id:'config', type:'config' }; d.push(cfg); }
+    cfg.cenSel = { ...appCenSel };
+    delete _cfgPending.cenSel;
+}
+let cenOcupado = false;
+async function cenCriar(k, copiar){
+    if (cenOcupado) return;
+    if (!dataLoaded) return toast('Aguarde os dados do Sheets carregarem.', 'error');
+    const nome = cenPedirNome(k); if (!nome) return;
+    const itens = copiar ? fxItens(k).map(i => { const o = { id: cenNovoId('ci'), description: i.description, category: i.category, value: r2(i.value) }; if (i.dia) o.dia = i.dia; return o; }) : [];
+    const id = cenNovoId('cen'), antes = appCenSel[k];
+    cancelarFixo(k);
+    cenOcupado = true; appCenSel[k] = id;
+    const ok = await commit(d => { d.push({ id, type:'cenario', lado:k, nome, description:nome, baseMonthKey:'global', recurring:false, paidMonths:[], itens }); cenGravarSel(d); });
+    cenOcupado = false;
+    if (!ok) { appCenSel[k] = antes; renderFixos(); return; }
+    toast(`Cenário "${escH(nome)}" criado. É só para estudo.`, 'success');
+}
+async function cenRenomear(k){
+    const c = cenSel(k); if (!c) return;
+    const nome = cenPedirNome(k, c.nome); if (!nome || nome === c.nome) return;
+    const ok = await commit(d => { const x = d.find(i => i.type === 'cenario' && i.id === c.id); if (x) { x.nome = nome; x.description = nome; } });
+    if (ok) toast('Nome do cenário alterado.', 'success', 2000);
+}
+async function cenExcluir(k){
+    const c = cenSel(k); if (!c || cenOcupado) return;
+    const n = (c.itens || []).length;
+    if (!confirm(`Excluir o cenário "${c.nome}" (${n} ${n === 1 ? 'item' : 'itens'})?\n\nA lista oficial e os meses não mudam.`)) return;
+    cancelarFixo(k);
+    cenOcupado = true; appCenSel[k] = '';
+    const ok = await commit(d => { const x = d.findIndex(i => i.type === 'cenario' && i.id === c.id); if (x > -1) d.splice(x, 1); cenGravarSel(d); });
+    cenOcupado = false;
+    if (!ok) { appCenSel[k] = c.id; renderFixos(); return; }
+    toast('Cenário excluído.', 'success');
+}
 // Caixa de lançamento das fixas: fechada por padrão (v1.15.0)
 function fxPainel(k, abrir){
     const box = $(`box-${k}`); if (!box) return;
@@ -3294,11 +3404,11 @@ function selectFixos(){
 }
 function renderListaFixa(k){
     const cfg = FX[k], tb = document.querySelector(`#table-${k} tbody`); if (!tb) return 0;
-    const itens = financialData.filter(i => i.type === cfg.tipo);
+    const itens = fxItens(k);
     const total = somaV(itens);
     $(`tot-${k}`).textContent = `${k === 'fixa' ? '−' : '+'} ${fmt(total)}`;
     if (!itens.length) {
-        tb.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:22px;color:var(--text-muted);">Nenhuma ${cfg.umNome} ainda. Lance acima ou use <strong>⇩ Importar</strong>.</td></tr>`;
+        tb.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:22px;color:var(--text-muted);">${cenSel(k) ? 'Cenário vazio. Use <strong>＋ Lançar</strong>.' : `Nenhuma ${cfg.umNome} ainda. Lance acima ou use <strong>⇩ Importar</strong>.`}</td></tr>`;
         return total;
     }
     const ordem = cfg.cats();
@@ -3328,6 +3438,9 @@ function renderListaFixa(k){
 function renderFixos(){
     if (!$('table-fixa')) return;
     selectFixos();
+    renderCenario('fixa'); renderCenario('fixar');
+    const estudo = !!(cenSel('fixa') || cenSel('fixar'));
+    $('fx-combo').innerHTML = `Resumo de: receitas <strong>${escH(cenNome('fixar'))}</strong> · despesas <strong>${escH(cenNome('fixa'))}</strong>${estudo ? '<span class="selo">ESTUDO</span>' : ''}`;
     const td = renderListaFixa('fixa'), tr = renderListaFixa('fixar'), sobra = r2(tr - td);
     $('fxk-rec').textContent = `+ ${fmt(tr)}`;      $('fxk-rec-ano').textContent = fmt(r2(tr*12));
     $('fxk-desp').textContent = `− ${fmt(td)}`;     $('fxk-desp-ano').textContent = fmt(r2(td*12));
@@ -3384,11 +3497,19 @@ async function salvarFixo(e, k){
     const dia = diaFixa($(`dia-${k}`).value);
     if (!desc || !cat || isNaN(val) || val <= 0) return toast('Preencha descrição, categoria e valor. Valor aceita 1.234,56 ou 1234,56.', 'error');
     if ($(`dia-${k}`).value && !dia) return toast('Dia deve ser de 1 a 31 (ou deixe vazio).', 'error');
-    const id = fxEdit[k];
+    const id = fxEdit[k], cid = cenSel(k)?.id || '';
     let sync = { linhas: 0, valorPulado: 0 };
     const ok = await commit(d => {
         sync = { linhas: 0, valorPulado: 0 };
-        if (id) {
+        if (cid) {                               // cenário: nada é sincronizado com os meses
+            const c = d.find(x => x.type === 'cenario' && x.id === cid); if (!c) return;
+            c.itens = c.itens || [];
+            const i = id ? c.itens.find(x => x.id === id) : { id: cenNovoId('ci') };
+            if (!i) return;
+            i.description = desc; i.category = cat; i.value = val;
+            if (dia) i.dia = dia; else delete i.dia;
+            if (!id) c.itens.push(i);
+        } else if (id) {
             const i = d.find(x => x.id === id && x.type === cfg.tipo); if (!i) return;
             const campos = [];
             if (i.description !== desc) campos.push('description');
@@ -3410,7 +3531,7 @@ async function salvarFixo(e, k){
     toast(msgSync(sync, cfg, `${cfg.umNome[0].toUpperCase() + cfg.umNome.slice(1)} ${id ? 'atualizada' : 'adicionada'}.`), 'success', sync.linhas || sync.valorPulado ? 6000 : 3000);
 }
 function editarFixo(k, id){
-    const cfg = FX[k], i = financialData.find(x => x.id === id && x.type === cfg.tipo); if (!i) return;
+    const i = fxAchar(financialData, k, cenSel(k)?.id || '', id); if (!i) return;
     fxEdit[k] = id;
     fxPainel(k, true);
     $(`desc-${k}`).value = i.description;
@@ -3432,6 +3553,14 @@ function cancelarFixo(k){
     const t = $(`titulo-${k}`); if (t) t.textContent = k === 'fixa' ? '⬇ Despesas fixas' : '⬆ Receitas fixas';
 }
 async function excluirFixo(k, id){
+    const cen = cenSel(k);
+    if (cen) {
+        const it = fxAchar(financialData, k, cen.id, id); if (!it) return;
+        if (!confirm(`Excluir "${it.description}" (${fmt(it.value)}) do cenário "${cen.nome}"?`)) return;
+        const feito = await commit(d => { const c = d.find(x => x.type === 'cenario' && x.id === cen.id); if (c) c.itens = (c.itens || []).filter(x => x.id !== id); });
+        if (feito) { if (fxEdit[k] === id) cancelarFixo(k); toast('Item excluído do cenário.', 'success'); }
+        return;
+    }
     const cfg = FX[k], i = financialData.find(x => x.id === id && x.type === cfg.tipo); if (!i) return;
     const ligada = financialData.some(d => cfg.alvos.includes(d.type) && d.fixaId === id);
     if (!confirm(`Excluir "${i.description}" (${fmt(i.value)}) das ${cfg.nomes}?\n\nIsso não mexe nas outras abas.${ligada ? `\nO lançamento ligado a ela continua lá; no próximo "Enviar para ${cfg.aba}" você escolhe se ele sai ou fica.` : ''}`)) return;
@@ -3443,6 +3572,7 @@ const normDesc = t => String(t||'').trim().toLowerCase().normalize('NFD').replac
 const ativosNoMes = (tipos, mk) => { const [y,m] = mk.split('-').map(Number); return financialData.filter(i => tipos.includes(i.type) && !(i.skipMonths && i.skipMonths.includes(mk))
     && (i.recurring ? monthValid(i.baseMonthKey, y, m, i.endMonthKey) : i.baseMonthKey === mk)); };
 async function importarFixos(k){
+    if (cenSel(k)) return toast('Importar vale só para a lista Atual (oficial).', 'info');
     const cfg = FX[k];
     if (!dataLoaded) return toast('Aguarde os dados do Sheets carregarem.', 'error');
     const mk = mkDe(currentDate);
@@ -4373,6 +4503,7 @@ function montarPlanoEnvio(k){
     return plano;
 }
 function abrirEnviar(k){
+    if (cenSel(k)) return toast('Cenário é só para estudo: o Enviar vale para a lista Atual (oficial).', 'info');
     const cfg = FX[k];
     if (!dataLoaded) return toast('Aguarde os dados do Sheets carregarem.', 'error');
     if (!financialData.some(i => i.type === cfg.tipo)) return toast(`Não há ${cfg.nomes} para enviar.`, 'info');
@@ -4575,13 +4706,15 @@ async function renameCategory(type, idx) {
     await commit(d => {
         const pos=(categories[type]||[]).indexOf(old);
         if(pos>-1) categories[type][pos]=n;
-        d.forEach(i=>{if((i.type===type||(type==='despesa'&&i.type==='fixa')||(type==='receita'&&i.type==='fixar'))&&i.category===old)i.category=n;});
+        d.forEach(i=>{if((i.type===type||(type==='despesa'&&i.type==='fixa')||(type==='receita'&&i.type==='fixar'))&&i.category===old)i.category=n;
+            if(i.type==='cenario'&&i.lado===(type==='despesa'?'fixa':type==='receita'?'fixar':''))(i.itens||[]).forEach(x=>{if(x.category===old)x.category=n;});});
         renderCategories();
     });
 }
 async function removeCategory(type, idx) {
     const name=(categories[type]||[])[idx]; if(!name)return;
-    const emUso = financialData.filter(i => (i.type === type || (type === 'despesa' && i.type === 'fixa') || (type === 'receita' && i.type === 'fixar')) && i.category === name).length;
+    const emUso = financialData.filter(i => (i.type === type || (type === 'despesa' && i.type === 'fixa') || (type === 'receita' && i.type === 'fixar')) && i.category === name).length
+        + financialData.filter(i => i.type === 'cenario' && i.lado === (type === 'despesa' ? 'fixa' : type === 'receita' ? 'fixar' : '')).reduce((t, c) => t + (c.itens || []).filter(x => x.category === name).length, 0);
     if (emUso) return toast(`"${escH(name)}" está em ${emUso} ${emUso===1?'lançamento':'lançamentos'}. Use ✎ para renomear ou mude a categoria deles antes de excluir.`, 'error', 8000);
     if(!confirm(`Excluir "${name}"?`))return;
     await commit(() => {
@@ -4607,7 +4740,7 @@ function updateView() {
 
     // MÉTRICAS
     const monthData=financialData.filter(i=>{
-        if(i.type==='conta' || i.type==='nota' || i.type==='quadro' || i.type==='fixa' || i.type==='fixar' || i.type==='historico' || i.type==='config') return false;
+        if(i.type==='conta' || i.type==='nota' || i.type==='quadro' || i.type==='cenario' || i.type==='fixa' || i.type==='fixar' || i.type==='historico' || i.type==='config') return false;
         if(GLOBAL_TYPES.includes(i.type)) return true;
         // skipMonths: meses substituídos por uma edição pontual — não devem aparecer
         if(i.skipMonths && i.skipMonths.includes(mk)) return false;
@@ -5846,6 +5979,20 @@ function exportExcel() {
         const wsR = XLSX.utils.aoa_to_sheet(rowsR);
         wsR['!cols'] = [{ wch: 40 }, { wch: 20 }, { wch: 12 }, { wch: 8 }, { wch: 18 }];
         XLSX.utils.book_append_sheet(wb, wsR, 'Receitas Fixas');
+    }
+
+    // ── Aba Cenários (estudo) ──
+    const cens = financialData.filter(i => i.type === 'cenario');
+    if (cens.length) {
+        const rowsC = [['Lado', 'Cenário', 'Descrição', 'Categoria', 'Dia', 'Valor mensal (R$)']];
+        ['fixar', 'fixa'].forEach(k => cens.filter(c => c.lado === k).forEach(c => {
+            const lado = k === 'fixa' ? 'Despesas' : 'Receitas';
+            (c.itens || []).forEach(i => rowsC.push([lado, c.nome, i.description, i.category, i.dia || '—', i.value]));
+            rowsC.push([lado, c.nome, 'TOTAL', '', '', somaV(c.itens || [])]);
+        }));
+        const wsC = XLSX.utils.aoa_to_sheet(rowsC);
+        wsC['!cols'] = [{ wch: 10 }, { wch: 28 }, { wch: 36 }, { wch: 20 }, { wch: 6 }, { wch: 18 }];
+        XLSX.utils.book_append_sheet(wb, wsC, 'Cenários');
     }
 
     // ── Aba Anotações ──
