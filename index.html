@@ -358,6 +358,10 @@ tbody tr:hover td{background:var(--hov)}
 .nr-tag{display:inline-block;margin-left:6px;padding:1px 7px;border:2px solid currentColor;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.02em;white-space:nowrap;vertical-align:1px}
 .nr-obs{display:block;font-size:12px;font-style:italic;margin:2px 0 0 0;color:var(--mut)}
 .mark-nr{font-weight:900}
+/* Observação da linha (v1.38.0) */
+.obs-linha{display:block;font-size:12px;font-weight:400;font-style:italic;margin:1px 0 0;color:var(--mut);overflow-wrap:anywhere;cursor:pointer}
+.btn-obs{border:1.5px dashed var(--bor)!important}
+.btn-obs.tem{border:2px solid var(--acc)!important;color:var(--acc)!important;background:var(--acc-soft)!important}
 .btn-nr{background:var(--sup);border:1.5px solid var(--bor);color:var(--mut)}
 .btn-nr.ativo{border-color:var(--danger);color:var(--danger);border-width:2px}
 .row-starred td{background:var(--acc-soft);font-weight:600}
@@ -568,11 +572,11 @@ span.cell-edit{display:inline-block;padding:1px 5px;margin:-1px -5px}
 #blocked-banner button{margin-left:10px;padding:5px 13px;border:none;border-radius:8px;background:var(--sup);color:var(--perigo);font-weight:700}
 
 /* ── Modais ── */
-#setup-wizard,#modal-recorrente,#modal-parcial,#modal-excluir,#modal-enviar,#modal-sigilo,#modal-cc,#modal-efetivar,#modal-nr{position:fixed;inset:0;background:rgba(10,14,20,.55);backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px;z-index:9990}
+#setup-wizard,#modal-recorrente,#modal-parcial,#modal-excluir,#modal-enviar,#modal-sigilo,#modal-cc,#modal-efetivar,#modal-nr,#modal-obs{position:fixed;inset:0;background:rgba(10,14,20,.55);backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px;z-index:9990}
 #modal-recorrente{z-index:9995}
 #modal-parcial{z-index:9996}
 #modal-excluir{z-index:9995}
-#setup-wizard.hidden,#modal-recorrente.hidden,#modal-parcial.hidden,#modal-excluir.hidden,#modal-enviar.hidden,#modal-sigilo.hidden,#modal-cc.hidden,#modal-efetivar.hidden,#modal-nr.hidden{display:none}
+#setup-wizard.hidden,#modal-recorrente.hidden,#modal-parcial.hidden,#modal-excluir.hidden,#modal-enviar.hidden,#modal-sigilo.hidden,#modal-cc.hidden,#modal-efetivar.hidden,#modal-nr.hidden,#modal-obs.hidden{display:none}
 #modal-sigilo{z-index:9998}
 #modal-enviar{z-index:9996}
 #enviar-card{max-width:640px}
@@ -844,7 +848,7 @@ body[data-estilo="grafite"] nav button.tab-link.active{ border-bottom-color:var(
   .fx-acoes .filter-btn { flex: 1; text-align: center; justify-content: center; }
 
   /* Modais no estilo bottom-sheet / toque confortável */
-  #modal-recorrente, #modal-parcial, #modal-excluir, #modal-enviar, #modal-sigilo, #modal-cc, #modal-efetivar, #modal-nr, #setup-wizard { padding: 10px; align-items: end; }
+  #modal-recorrente, #modal-parcial, #modal-excluir, #modal-enviar, #modal-sigilo, #modal-cc, #modal-efetivar, #modal-nr, #modal-obs, #setup-wizard { padding: 10px; align-items: end; }
   .modal-card, .wizard-card { border-radius: 18px 18px 14px 14px; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); max-width: 100%; }
   .modal-btns .btn { min-height: 46px; font-size: 15px; }
   .parc-info { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -935,9 +939,9 @@ body[data-estilo="grafite"] nav button.tab-link.active{ border-bottom-color:var(
   table.tbl-lanc td.col-acoes { grid-column: 1 / -1; grid-row: 3; padding-top: 2px; }
   table.tbl-lanc tr.row-nr .mark-nr { display: none; }
   table.tbl-lanc tr.row-nr td.col-chk { visibility: hidden; }
-  table.tbl-lanc td.col-acoes > div { justify-content: flex-end; gap: 8px !important; }
+  table.tbl-lanc td.col-acoes > div { justify-content: flex-end; gap: 6px !important; }
   table.tbl-lanc td.col-acoes .btn-sm {
-    width: auto; min-width: 44px; height: 36px; padding: 0 12px;
+    width: auto; flex: 1 1 0; min-width: 0; max-width: 64px; height: 36px; padding: 0;
     border: 1px solid var(--bor); background: var(--sup); color: var(--txt); font-size: 14px;
   }
 
@@ -1157,6 +1161,20 @@ body[data-estilo="grafite"] nav button.tab-link.active{ border-bottom-color:var(
         <div class="modal-btns" style="margin-top:14px;">
             <button class="btn btn-ghost" onclick="fecharNR()">Cancelar</button>
             <button class="btn btn-primary" id="nr-ok" onclick="salvarNR()">🚫 Marcar não realizada</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL OBSERVAÇÃO DA LINHA v1.38.0 -->
+<div id="modal-obs" class="hidden" onclick="if(event.target===this)fecharObs()">
+    <div class="modal-card" style="max-width:440px;">
+        <h3>Observação</h3>
+        <p id="obs-sub" style="margin:4px 0 12px;font-size:14px;line-height:1.5;"></p>
+        <div class="form-field"><label>Texto · <span id="obs-cont">0 de 50</span></label><input id="obs-txt" maxlength="50" autocomplete="off" placeholder="Ex.: pago em dinheiro" oninput="contarObs()" onkeydown="if(event.key==='Enter')salvarObs()"></div>
+        <p id="obs-info" class="mis-note" style="margin:8px 0 0;"></p>
+        <div class="modal-btns" style="margin-top:14px;">
+            <button class="btn btn-ghost" onclick="fecharObs()">Cancelar</button>
+            <button class="btn btn-primary" id="obs-ok" onclick="salvarObs()">Salvar</button>
         </div>
     </div>
 </div>
@@ -1667,7 +1685,9 @@ const TABS = [
 //                       (quitar, receber, abrir aba, saldo), sempre com confirmação antes de gravar.
 //   1.37.0 (30/12/2026) O Quadro de ações mudou para a Agenda; em Anotações ficou só para consulta, lido de lá.
 //   1.37.1 (30/12/2026) Colunas de data (Venc., Dia e Data) centralizadas nas abas.
-const APP_VERSAO = '1.37.1';
+//   1.38.0 (30/12/2026) Despesas/Receitas: botão 💬 no fim da linha para uma observação de até 50 caracteres,
+//                       que aparece embaixo da descrição e vai para o Excel.
+const APP_VERSAO = '1.38.0';
 const APP_VERSAO_DATA = '30/12/2026';
 document.querySelectorAll('[data-versao]').forEach(el => {
     el.textContent = el.dataset.versao === 'longa'
@@ -1875,6 +1895,38 @@ function parcelaBadge(item, mk){
     const txt = pi.ultima ? `${pi.atual}/${pi.total} · última` : `${pi.atual}/${pi.total}`;
     return ` <span class="parc-badge${pi.ultima?' ultima':''}" title="Parcela ${pi.atual} de ${pi.total}${pi.ultima?' (última parcela!)':''}">${txt}</span>`;
 }
+// v1.38.0: observação curta da linha (item.obs, até 50 caracteres)
+const OBS_MAX = 50;
+const obsTexto = (i, mk) => i.obs ? `<span class="obs-linha" onclick="abrirObs('${i.id}','${mk}')" title="Clique para editar a observação">${escH(i.obs)}</span>` : '';
+const obsBotao = (i, mk) => ['despesa','receita'].includes(i.type) ? `<button class="btn btn-sm btn-obs${i.obs ? ' tem' : ''}" onclick="abrirObs('${i.id}','${mk}')" title="${i.obs ? 'Editar a observação' : 'Escrever uma observação'}" aria-label="${i.obs ? 'Editar a observação' : 'Escrever uma observação'}">💬</button>` : '';
+let obsId = null, obsSalvando = false;
+function abrirObs(id, mk){
+    const i = financialData.find(x => x.id === id && ['despesa','receita'].includes(x.type)); if (!i) return;
+    obsId = id;
+    $('obs-sub').innerHTML = `<strong>${escH(i.description)}</strong> · ${fmt(i.value)} · ${nomeMes(mk)}`;
+    $('obs-info').textContent = (i.recurring ? 'Este lançamento se repete: a observação aparece também nos próximos meses. ' : '') + 'Para apagar, deixe em branco e salve.';
+    $('obs-txt').value = i.obs || '';
+    contarObs();
+    $('modal-obs').classList.remove('hidden');
+    setTimeout(() => $('obs-txt').focus(), 60);
+}
+function contarObs(){ $('obs-cont').textContent = `${$('obs-txt').value.length} de ${OBS_MAX}`; }
+function fecharObs(){ if (obsSalvando) return; obsId = null; $('modal-obs').classList.add('hidden'); }
+async function salvarObs(){
+    if (obsSalvando || !obsId) return;
+    const id = obsId, txt = $('obs-txt').value.trim().slice(0, OBS_MAX);
+    const i0 = financialData.find(x => x.id === id); if (!i0) return fecharObs();
+    if ((i0.obs || '') === txt) return fecharObs();
+    obsSalvando = true; $('obs-ok').disabled = true;
+    let ok = false;
+    try { ok = await commit(d => { const i = d.find(x => x.id === id); if (!i) return; if (txt) i.obs = txt; else delete i.obs; }); }
+    finally { obsSalvando = false; $('obs-ok').disabled = false; }
+    if (!ok) return;   // falhou: o texto continua na janela
+    fecharObs();
+    toast(txt ? 'Observação salva.' : 'Observação apagada.', 'success');
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && obsId) fecharObs(); });
+
 function itemRow(item, cc, mk, tipo){
     const [vy, vm] = mk.split('-').map(Number);
     const venc = vencNoMes(item, vy, vm);
@@ -1901,7 +1953,7 @@ function itemRow(item, cc, mk, tipo){
         <td class="col-desc">
             <span class="status-mark ${mark[0]}" title="${mark[2]}">${mark[1]}</span>
             <button class="star-btn ${item.starred?'active':''}" onclick="toggleStar('${item.id}')" title="${item.starred?'Remover destaque':'Destacar'}">◈</button>
-            <span class="cell-edit" onclick="editInline(this,'${item.id}','desc','${mk}')" title="Clique para editar a descrição">${escH(item.description)}</span>${fixaTag}${parcelaBadge(item, mk)}${parcial?`<span class="parcial-tag" title="Já ${inc?'recebido':'pago'}: ${fmt(item.parc)}">parcial ${pct}%</span>`:''}
+            <span class="cell-edit" onclick="editInline(this,'${item.id}','desc','${mk}')" title="Clique para editar a descrição">${escH(item.description)}</span>${fixaTag}${parcelaBadge(item, mk)}${parcial?`<span class="parcial-tag" title="Já ${inc?'recebido':'pago'}: ${fmt(item.parc)}">parcial ${pct}%</span>`:''}${obsTexto(item, mk)}
         </td>
         <td class="col-venc cell-edit" style="white-space:nowrap;" data-label="Venc." onclick="editInline(this,'${item.id}','venc','${mk}')" title="Clique para editar o vencimento">${fmtVenc(venc)}</td>
         <td class="num-cell col-tot cell-edit" data-label="Total" onclick="editInline(this,'${item.id}','val','${mk}')" title="Clique para editar o valor">${fmt(item.value)}</td>
@@ -1912,6 +1964,7 @@ function itemRow(item, cc, mk, tipo){
             ${fixaBtn}
             ${podeFixa && !item.paid ? `<button class="btn btn-sm btn-nr" onclick="abrirNR('${item.id}','${mk}')" title="Marcar como não realizada (só neste mês)" aria-label="Não realizada">🚫</button>` : ''}
             <button class="btn btn-warning btn-sm" onclick="editEntry('${item.id}','${tipo}')" title="Editar">✎</button>
+            ${obsBotao(item, mk)}
             <button class="btn btn-danger btn-sm"  onclick="deleteEntry('${item.id}')" title="Excluir">×</button>
         </div></td></tr>`;
 }
@@ -1929,7 +1982,7 @@ function itemRowNR(item, cc, mk, tipo){
             <span class="status-mark mark-nr" title="Não realizada">⊘</span>
             <button class="star-btn ${item.starred?'active':''}" onclick="toggleStar('${item.id}')" title="${item.starred?'Remover destaque':'Destacar'}">◈</button>
             <span>${escH(item.description)}</span>${fixaTag}${parcelaBadge(item, mk)}<span class="nr-tag" title="Não realizada neste mês${parcTxt}">NÃO REALIZADA</span>
-            ${item.nrObs || parcTxt ? `<span class="nr-obs">${item.nrObs ? 'Motivo: ' + escH(item.nrObs) : ''}${item.nrObs && parcTxt ? ' · ' : ''}${parcTxt ? parcTxt.slice(3) : ''}</span>` : ''}
+            ${item.nrObs || parcTxt ? `<span class="nr-obs">${item.nrObs ? 'Motivo: ' + escH(item.nrObs) : ''}${item.nrObs && parcTxt ? ' · ' : ''}${parcTxt ? parcTxt.slice(3) : ''}</span>` : ''}${obsTexto(item, mk)}
         </td>
         <td class="col-venc" style="white-space:nowrap;" data-label="Venc.">${fmtVenc(venc)}</td>
         <td class="num-cell col-tot" data-label="Total" title="Fora dos totais"><span class="nr-val">${fmt(item.value)}</span></td>
@@ -1938,6 +1991,7 @@ function itemRowNR(item, cc, mk, tipo){
         <td class="col-acoes"><div style="display:flex;gap:4px;">
             <button class="btn btn-sm btn-nr ativo" onclick="desfazerNR('${item.id}','${mk}')" title="Desfazer: volta a valer neste mês" aria-label="Desfazer não realizada">↺</button>
             <button class="btn btn-warning btn-sm" onclick="abrirNR('${item.id}','${mk}')" title="Editar o motivo">✎</button>
+            ${obsBotao(item, mk)}
             <button class="btn btn-danger btn-sm"  onclick="deleteEntry('${item.id}')" title="Excluir">×</button>
         </div></td></tr>`;
 }
@@ -2975,6 +3029,7 @@ async function confirmEditRecorrente(mode) {
                 paidMonths: pagoNoMes(orig),
                 dueDate: venc,
                 ...(orig.starred ? { starred: true } : {}),
+                ...(orig.obs ? { obs: orig.obs } : {}),
                 ...copiarParciais(orig, mk)
             });
         });
@@ -3012,6 +3067,7 @@ async function confirmEditRecorrente(mode) {
                 dueDate: venc,
                 ...(fim ? { endMonthKey: fim, origStartKey: startOrig } : {}),
                 ...(orig.starred ? { starred: true } : {}),
+                ...(orig.obs ? { obs: orig.obs } : {}),
                 ...(orig.fixaId ? { fixaId: orig.fixaId } : {}),
                 ...copiarParciais(orig, mk)
             });
@@ -6337,7 +6393,7 @@ async function exportExcel() {
             rows = [['Banco', 'Saldo (R$)']];
             items.forEach(i => rows.push([i.description, i.value]));
         } else {
-            rows = [['Mês Base', 'Descrição', 'Vencimento', 'Categoria', 'Valor (R$)', 'Recorrente', key === 'divida' || key === 'patrimonio' ? 'Status' : 'Meses Pagos', 'Parciais', 'Não realizada em']];
+            rows = [['Mês Base', 'Descrição', 'Vencimento', 'Categoria', 'Valor (R$)', 'Recorrente', key === 'divida' || key === 'patrimonio' ? 'Status' : 'Meses Pagos', 'Parciais', 'Não realizada em', 'Observação']];
             items.forEach(i => rows.push([
                 mkLabel(i.baseMonthKey),
                 i.description,
@@ -6351,7 +6407,8 @@ async function exportExcel() {
                 Object.keys(i.partials || {}).map(k => (i.partials[k] || []).map(pc =>
                     `${k === 'global' ? '' : mkLabel(k) + ': '}R$ ${Number(pc.valor).toLocaleString('pt-BR',{minimumFractionDigits:2})} em ${String(pc.data).split('-').reverse().join('/')}${pc.obs ? ' (' + pc.obs + ')' : ''}`
                 ).join('; ')).filter(Boolean).join('; ') || '—',
-                Object.keys(i.naoReal || {}).map(k => `${mkLabel(k)}${i.naoReal[k] && i.naoReal[k].obs ? ' (' + i.naoReal[k].obs + ')' : ''}`).join('; ') || '—'
+                Object.keys(i.naoReal || {}).map(k => `${mkLabel(k)}${i.naoReal[k] && i.naoReal[k].obs ? ' (' + i.naoReal[k].obs + ')' : ''}`).join('; ') || '—',
+                i.obs || ''
             ]));
         }
 
@@ -6360,7 +6417,7 @@ async function exportExcel() {
         // Larguras de coluna
         ws['!cols'] = key === 'conta'
             ? [{ wch: 28 }, { wch: 16 }]
-            : [{ wch: 12 }, { wch: 36 }, { wch: 12 }, { wch: 20 }, { wch: 14 }, { wch: 12 }, { wch: 30 }, { wch: 50 }];
+            : [{ wch: 12 }, { wch: 36 }, { wch: 12 }, { wch: 20 }, { wch: 14 }, { wch: 12 }, { wch: 30 }, { wch: 50 }, { wch: 24 }, { wch: 50 }];
 
         XLSX.utils.book_append_sheet(wb, ws, label);
     });
