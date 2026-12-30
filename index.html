@@ -1586,7 +1586,9 @@ const TABS = [
 //                       digitado continua na tela e as Anotações mostram NÃO SALVO; em mês reaberto, mudar ou
 //                       excluir recorrente vale também para os meses seguintes; restaurar backup confere o
 //                       arquivo, pede RESTAURAR e baixa antes uma cópia do que existe.
-const APP_VERSAO = '1.34.0';
+//   1.35.0 (30/12/2026) Planilha protegida por senha (exige o Apps Script novo; com o antigo segue como antes)
+//                       e trava contra um aparelho gravar por cima do outro.
+const APP_VERSAO = '1.35.0';
 const APP_VERSAO_DATA = '30/12/2026';
 document.querySelectorAll('[data-versao]').forEach(el => {
     el.textContent = el.dataset.versao === 'longa'
@@ -2267,10 +2269,14 @@ function hideLoading(){$('loading-overlay').classList.add('hidden');}
 //  Ver função showScript() para o código atualizado.
 // ══════════════════════════════════════════════════════
 
+// Proteção (v1.35.0): a chave sai da senha digitada e fica só na memória
+let chaveAcesso = '', revSheets = 0, protegido = false, senhaRecusada = false;
+const chaveDaSenha = senha => sigiloHash(senha, 'cgg|v1');
+
 async function sheetsRequest(params) {
     const u = url();
     if (!u) throw new Error('URL não configurada');
-    const qs = new URLSearchParams({ ...params, t: Date.now() }).toString();
+    const qs = new URLSearchParams({ ...params, k: chaveAcesso, t: Date.now() }).toString();
     const res = await fetch(`${u}?${qs}`, { cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
@@ -2284,7 +2290,8 @@ async function loadFromSheets(opts = {}) {
     setStatus('syncing');
     try {
         const res = await sheetsRequest({ action: 'read' });
-        if (res.status !== 'ok') throw new Error(res.message || 'Erro ao ler');
+        if (res.status !== 'ok') { const erro = new Error(res.message || 'Erro ao ler'); erro.code = res.code; throw erro; }
+        protegido = !!res.protegido; revSheets = res.rev || 0; senhaRecusada = false;
         financialData = Array.isArray(res.data) ? res.data : [];
         if (res.categories) categories = { ...categories, ...res.categories };
         const mig = migrateLegacy();
@@ -2313,6 +2320,12 @@ async function loadFromSheets(opts = {}) {
         dataLoaded = false;  // mantém gravações bloqueadas
         setStatus('offline');
         updateView();
+        if (e.code === 'senha') {   // senha errada: volta para a tela de entrada
+            senhaRecusada = true;
+            $('login-screen').classList.remove('hidden');
+            if (!opts.fromLogin) toast('A senha mudou. Entre com a senha nova.', 'error', 8000);
+            return false;
+        }
         showBlockedBanner(true);
         const alvo = (url() || '').replace(/^https?:\/\//,'').slice(0, 48);
         toast(`Falha ao ler o Sheets (${e.message}). Endereço usado: ${alvo}… Gravação BLOQUEADA para proteger seus dados.`, 'error', 15000);
@@ -2323,6 +2336,7 @@ async function loadFromSheets(opts = {}) {
     } finally { hideLoading(); }
 }
 
+let recarregar = false;
 async function saveToSheets() {
     if (!url()) { toast('URL não configurada!', 'error'); return false; }
     // Proteção principal: nunca grava sem ter lido a planilha com sucesso antes
@@ -2339,12 +2353,14 @@ async function saveToSheets() {
         toast(`Gravação bloqueada: o lançamento "${itemGrande.description || itemGrande.type}" sozinho ocupa mais de ${LIMITE_CELULA.toLocaleString('pt-BR')} caracteres — acima do limite de uma célula do Sheets. Nada foi perdido; fale comigo antes de continuar.`, 'error', 15000);
         return false;
     }
+    if (protegido) financialData.forEach(i => { if (i.type === 'config') delete i.password; });   // a senha não fica na planilha
     const enviado = JSON.stringify(financialData);
+    const base = revSheets;
     isSaving = true;
     setStatus('syncing');
     try {
         const u = url();
-        const body = JSON.stringify({ data: financialData, categories });
+        const body = JSON.stringify({ data: financialData, categories, k: chaveAcesso, baseRev: base });
         // POST com no-cors — o Apps Script recebe e salva
         await fetch(u, {
             method: 'POST',
@@ -2358,7 +2374,7 @@ async function saveToSheets() {
         let verified = null;
         for (const espera of [1500, 2500, 4000]) {
             await new Promise(r => setTimeout(r, espera));
-            const check = await fetch(`${u}?action=read&t=${Date.now()}`, { cache: 'no-store' });
+            const check = await fetch(`${u}?action=read&k=${chaveAcesso}&t=${Date.now()}`, { cache: 'no-store' });
             if (!check.ok) throw new Error(`HTTP ${check.status}`);
             verified = await check.json();
             if (verified.status !== 'ok') throw new Error(verified.message || 'Erro na verificação');
@@ -2366,8 +2382,13 @@ async function saveToSheets() {
             verified.divergente = true;
         }
         if (verified.divergente && JSON.stringify(verified.data || []) !== enviado) {
+            if (protegido && verified.rev !== base) {
+                const erro = new Error('outro aparelho gravou antes. Busquei os dados novos; faça a alteração de novo');
+                erro.outroAparelho = true; throw erro;
+            }
             throw new Error('o Sheets não confirmou a gravação (o que foi lido é diferente do que foi enviado)');
         }
+        revSheets = verified.rev || 0;
         // Atualiza com o que o Sheets confirmou
         financialData = Array.isArray(verified.data) ? verified.data : financialData;
         if (verified.categories) categories = { ...categories, ...verified.categories };
@@ -2379,6 +2400,7 @@ async function saveToSheets() {
         console.error('saveToSheets:', e);
         setStatus('offline');
         toast('Falha ao salvar no Sheets: ' + e.message, 'error', 7000);
+        if (e.outroAparelho) recarregar = true;
         return false;
     } finally { isSaving = false; }
 }
@@ -2426,6 +2448,7 @@ function commit(mutateFn) {
             renderCategories();
             updateView();
             toast('Alteração desfeita por falha no Sheets.', 'error', 6000);
+            if (recarregar) { recarregar = false; await loadFromSheets({ silent: true }); }
         }
         return ok;
     };
@@ -2482,9 +2505,12 @@ async function checkLogin() {
     const digitada = $('login-pass').value;
     if (!dataLoaded && url()) {
         _checkingLogin = true;
+        chaveAcesso = await chaveDaSenha(digitada);
         await loadFromSheets({ fromLogin: true, silent: true });
         _checkingLogin = false;
+        if (senhaRecusada) { $('login-error').style.display = 'block'; return; }
     }
+    if (protegido && dataLoaded) appPassword = (await chaveDaSenha(digitada)) === chaveAcesso ? digitada : null;
     if (digitada === appPassword) {
         $('login-screen').classList.add('hidden');
         $('login-pass').value = '';
@@ -2515,11 +2541,29 @@ async function sairSeguro(){
     if (notaAlterada || qd.sujo) return toast('Há alterações não salvas. Entre de novo para conferir.', 'error', 8000);
     if (!$('login-screen').classList.contains('hidden')) location.replace('https://www.google.com.br/');
 }
+// Manda a senha nova ao script e confirma lendo com a chave nova
+async function trocarSenhaProtegida(v){
+    await commitQueue;
+    showLoading('Trocando a senha...');
+    try {
+        const nova = await chaveDaSenha(v);
+        await fetch(url(), { method:'POST', mode:'no-cors', headers:{ 'Content-Type':'text/plain' }, body: JSON.stringify({ k: chaveAcesso, novaSenha: v }) });
+        for (const espera of [1500, 2500, 4000]) {
+            await new Promise(r => setTimeout(r, espera));
+            const res = await (await fetch(`${url()}?action=read&k=${nova}&t=${Date.now()}`, { cache:'no-store' })).json();
+            if (res.status === 'ok') { chaveAcesso = nova; return true; }
+        }
+        toast('O Sheets não confirmou a troca de senha. Tente entrar com a nova e, se não der, com a antiga.', 'error', 10000);
+        return false;
+    } catch(e) { toast('Falha ao trocar a senha: ' + e.message, 'error', 7000); return false; }
+    finally { hideLoading(); }
+}
 async function changePassword() {
     const v = $('new-pass').value.trim();
     if(!v) return;
     if(!dataLoaded) return toast('Aguarde os dados do Sheets carregarem para alterar a senha.','error');
-    const ok = await commit(d => {
+    if (protegido && v.length < 10) return toast('Use uma senha com 10 caracteres ou mais.', 'error', 6000);
+    const ok = protegido ? await trocarSenhaProtegida(v) : await commit(d => {
         let cfg = d.find(i => i.type === 'config');
         if (!cfg) { cfg = { id:'config', type:'config' }; d.push(cfg); }
         cfg.password = v;
@@ -6152,6 +6196,10 @@ function showScript(){
 // CONTROLE FINANCEIRO — Apps Script
 // Implante como Web App, acesso: Qualquer pessoa
 //
+// PROTEGIDO POR SENHA: antes de implantar, abra Configurações do projeto (engrenagem),
+// em "Propriedades do script" crie a propriedade SENHA com a sua senha.
+// Sem ela, o script não entrega nem grava nada.
+//
 // Cada lançamento vira uma LINHA na aba "Dados", com colunas legíveis
 // (ID, Tipo, Descrição...) para você conseguir olhar direto na planilha,
 // mais uma coluna "JSON" com o objeto completo daquele item — essa coluna
@@ -6176,13 +6224,33 @@ const SHEET_CAT  = "Categorias";
 const COLS = ['ID','Tipo','Descrição','Categoria','Valor','Mês Base','Recorrente','Vencimento','Fim Parcelas','Pago','Destaque','JSON'];
 const COL_JSON = COLS.length;
 
+// Chave = resumo (SHA-256) da senha. O app envia a chave, nunca a senha.
+function chaveDe(senha) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, "cgg|v1|" + senha, Utilities.Charset.UTF_8)
+    .map(function (b) { return ("0" + (b & 255).toString(16)).slice(-2); }).join("");
+}
+function recusa(chave) {
+  const senha = PropertiesService.getScriptProperties().getProperty("SENHA");
+  if (!senha) return { status: "error", code: "semsenha", message: "Crie a propriedade SENHA no Apps Script" };
+  if (chave === chaveDe(senha)) return null;
+  Utilities.sleep(2000); // atrasa quem tenta adivinhar
+  return { status: "error", code: "senha", message: "Senha incorreta" };
+}
+function revisao() {
+  return Number(PropertiesService.getScriptProperties().getProperty("REV") || 0);
+}
+
 // Leitura — chamada via GET
 function doGet(e) {
   try {
-    const ss   = SpreadsheetApp.getActiveSpreadsheet();
-    const data = readData(ss);
-    const cats = readCategories(ss);
-    return respond({ status: "ok", data: data, categories: cats });
+    const nao = recusa(e.parameter.k);
+    if (nao) return respond(nao);
+    const lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      return respond({ status: "ok", protegido: true, rev: revisao(), data: readData(ss), categories: readCategories(ss) });
+    } finally { lock.releaseLock(); }
   } catch(err) {
     return respond({ status: "error", message: err.toString() });
   }
@@ -6192,10 +6260,25 @@ function doGet(e) {
 function doPost(e) {
   try {
     const payload = JSON.parse(e.postData.contents);
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    if (payload.data !== undefined)       writeData(ss, payload.data);
-    if (payload.categories !== undefined) writeCategories(ss, payload.categories);
-    return respond({ status: "ok" });
+    const nao = recusa(payload.k);
+    if (nao) return respond(nao);
+    const lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      const props = PropertiesService.getScriptProperties();
+      if (payload.novaSenha) {
+        props.setProperty("SENHA", String(payload.novaSenha));
+        return respond({ status: "ok" });
+      }
+      // Outro aparelho gravou depois da leitura deste: recusa, para não apagar o que ele fez
+      if (payload.baseRev !== revisao()) return respond({ status: "error", code: "rev", message: "Dados desatualizados" });
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      if (payload.data !== undefined)       writeData(ss, payload.data);
+      if (payload.categories !== undefined) writeCategories(ss, payload.categories);
+      SpreadsheetApp.flush();
+      props.setProperty("REV", String(revisao() + 1));
+      return respond({ status: "ok" });
+    } finally { lock.releaseLock(); }
   } catch(err) {
     return respond({ status: "error", message: err.toString() });
   }
