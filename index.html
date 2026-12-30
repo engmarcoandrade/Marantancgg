@@ -1458,6 +1458,8 @@ const TABS = [
 //                      receita fixa vai para Receitas ou Locações conforme a categoria
 //   1.13.0 (24/11/2026) Linhas de categoria em faixa escura com letra branca (destaque por claridade, não por cor)
 //   1.12.0 (23/11/2026) Botões A− / A+ para diminuir/aumentar a letra (80% a 150%, lembra no aparelho)
+//   1.31.0 (30/12/2026) Quitar despesa/receita grava o dia (paidAt[mês] = AAAA-MM-DD); desmarcar apaga.
+//                       Usado no e-mail diário "Contas de hoje" (seção Pagas/recebidas hoje). Sem mudança no Apps Script.
 //   1.30.1 (27/12/2026) Relógio da meta redesenhado no estilo painel de carro (modelo 2 escolhido)
 //   1.30.0 (27/12/2026) Patrimônio: colunas Entrada | Previsto | Saldo (saldo acumulado soma o previsto, por data);
 //                      retirada aparece como valor negativo na Entrada; meta por conta e relógio de 180° (2 ponteiros, marcos de 25%)
@@ -1483,7 +1485,7 @@ const TABS = [
 //   1.5.0 (20/11/2026) Aparência: 4 estilos visuais (Padrão, Planilha, Windows, Grafite) — Config. ou botão 🎨
 //   1.4.0 (20/11/2026) Mês único de trabalho: sem setas de mês; o mês fica salvo no Sheets e só muda ao "Encerrar o mês"
 // ══════════════════════════════════════════════════════
-const APP_VERSAO = '1.30.1';
+const APP_VERSAO = '1.31.0';
 const APP_VERSAO_DATA = '27/12/2026';
 document.querySelectorAll('[data-versao]').forEach(el => {
     el.textContent = el.dataset.versao === 'longa'
@@ -2677,7 +2679,8 @@ async function togglePaid(id, mk) {
         }
         if(!i.paidMonths)i.paidMonths=[];
         const idx=i.paidMonths.indexOf(mk);
-        if(idx>-1) i.paidMonths.splice(idx,1); else i.paidMonths.push(mk);
+        if(idx>-1) { i.paidMonths.splice(idx,1); if (i.paidAt) delete i.paidAt[mk]; }
+        else { i.paidMonths.push(mk); if (!i.paidAt) i.paidAt = {}; i.paidAt[mk] = hojeISO(); }   // v1.31.0: dia da quitação
     });
 }
 
@@ -2714,11 +2717,16 @@ function calcPago(item, mk){
 function quitarItem(i, mk){
     if (GLOBAL_TYPES.includes(i.type)) { i.paid = true; return; }
     if (!i.paidMonths) i.paidMonths = [];
-    if (!i.paidMonths.includes(mk)) i.paidMonths.push(mk);
+    if (!i.paidMonths.includes(mk)) {
+        i.paidMonths.push(mk);
+        if (!i.paidAt) i.paidAt = {};
+        i.paidAt[mk] = hojeISO();                      // v1.31.0: dia da quitação
+    }
 }
 function reabrirItem(i, mk){
     if (GLOBAL_TYPES.includes(i.type)) { i.paid = false; return; }
     if (i.paidMonths) i.paidMonths = i.paidMonths.filter(x => x !== mk);
+    if (i.paidAt) delete i.paidAt[mk];
 }
 // Copia os parciais de um mês para um lançamento novo (edição "só este mês"/"daqui pra frente")
 function copiarParciais(orig, mk){
@@ -2726,6 +2734,8 @@ function copiarParciais(orig, mk){
     const o = l && l.length ? { partials: { [mk]: JSON.parse(JSON.stringify(l)) } } : {};
     const nr = orig && orig.naoReal && orig.naoReal[mk];
     if (nr) o.naoReal = { [mk]: JSON.parse(JSON.stringify(nr)) };   // v1.29.0: a marcação acompanha o mês
+    const pa = orig && orig.paidAt && orig.paidAt[mk];
+    if (pa && (orig.paidMonths || []).includes(mk)) o.paidAt = { [mk]: pa };   // v1.31.0: o dia da quitação também
     return o;
 }
 
@@ -5217,6 +5227,7 @@ function dividirRecorrentes(d, mk, prox){
         const sk = depois(i.skipMonths); if (sk.length) n.skipMonths = sk; else delete n.skipMonths;
         const pn = corta(i.partials, k => mkIdx(k) > lim); if (pn) n.partials = pn; else delete n.partials;
         const nn = corta(i.naoReal, k => mkIdx(k) > lim); if (nn) n.naoReal = nn; else delete n.naoReal;
+        const an = corta(i.paidAt, k => mkIdx(k) > lim); if (an) n.paidAt = an; else delete n.paidAt;
         delete n.fechadoAte; delete n.parcFimKey;
         n.contDe = i.id;
         // parte fechada
@@ -5226,6 +5237,7 @@ function dividirRecorrentes(d, mk, prox){
         const sv = ate(i.skipMonths); if (sv.length) i.skipMonths = sv; else delete i.skipMonths;
         const pv = corta(i.partials, k => mkIdx(k) <= lim); if (pv) i.partials = pv; else delete i.partials;
         const nv = corta(i.naoReal, k => mkIdx(k) <= lim); if (nv) i.naoReal = nv; else delete i.naoReal;
+        const av = corta(i.paidAt, k => mkIdx(k) <= lim); if (av) i.paidAt = av; else delete i.paidAt;
         novos.push(n);
     });
     novos.forEach(n => d.push(n));
@@ -5244,6 +5256,7 @@ function limparAte(d, mk, prox){
         i.paidMonths = (i.paidMonths || []).filter(x => !antigo(x));
         if (i.skipMonths) { i.skipMonths = i.skipMonths.filter(x => !antigo(x)); if (!i.skipMonths.length) delete i.skipMonths; }
         if (i.partials) { Object.keys(i.partials).forEach(k => { if (antigo(k)) delete i.partials[k]; }); if (!Object.keys(i.partials).length) delete i.partials; }
+        if (i.paidAt) { Object.keys(i.paidAt).forEach(k => { if (antigo(k)) delete i.paidAt[k]; }); if (!Object.keys(i.paidAt).length) delete i.paidAt; }
     }
 }
 
