@@ -2562,7 +2562,7 @@ async function changePassword() {
     const v = $('new-pass').value.trim();
     if(!v) return;
     if(!dataLoaded) return toast('Aguarde os dados do Sheets carregarem para alterar a senha.','error');
-    if (protegido && v.length < 10) return toast('Use uma senha com 10 caracteres ou mais.', 'error', 6000);
+    if (protegido && v.length < 6) return toast('Use uma senha com 6 caracteres ou mais.', 'error', 6000);
     const ok = protegido ? await trocarSenhaProtegida(v) : await commit(d => {
         let cfg = d.find(i => i.type === 'config');
         if (!cfg) { cfg = { id:'config', type:'config' }; d.push(cfg); }
