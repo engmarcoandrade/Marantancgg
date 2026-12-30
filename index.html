@@ -473,9 +473,6 @@ span.cell-edit{display:inline-block;padding:1px 5px;margin:-1px -5px}
 #qd-vazio{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--mut);font-size:14px;pointer-events:none}
 .qd-item{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;background:var(--sup);color:var(--txt);border:2.5px solid var(--acc);border-radius:12px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:var(--sombra)}
 .qd-item.c{border-radius:50%;background:var(--acc-soft)}
-.qd-item:active{cursor:grabbing}
-.qd-item:focus{outline:none}
-.qd-item.sel,.qd-item:focus-visible{outline:3px solid var(--txt);outline-offset:3px;z-index:5}
 .qd-item.ok{border-style:dashed;border-color:var(--mut);background:var(--sup2)}
 .qd-item.ok .qd-txt{text-decoration:line-through;color:var(--mut)}
 .qd-txt{display:block;font-weight:700;line-height:1.2;overflow-wrap:break-word;pointer-events:none;max-height:100%;overflow:hidden}
@@ -1376,28 +1373,23 @@ body[data-estilo="grafite"] nav button.tab-link.active{ border-bottom-color:var(
                 style="min-height:200px;resize:vertical;"></textarea>
         </div>
 
-        <!-- QUADRO DE AÇÕES (v1.32.0) -->
-        <div class="card" id="qd-card">
+        <!-- QUADRO DE AÇÕES: mora na Agenda; aqui é só consulta (v1.37.0) -->
+        <div class="card qd-ro" id="qd-card">
             <div class="qd-topo">
-                <h2 style="margin:0;">Quadro de ações</h2>
+                <h2 style="margin:0;">Quadro de ações <small style="font-size:12px;font-weight:600;color:var(--mut)">🔒 só consulta</small></h2>
                 <div class="qd-botoes">
                     <span id="qd-status" role="status"></span>
-                    <button class="btn btn-warning btn-sm" id="qd-tentar" style="display:none;" onclick="qdSalvar()">Tentar salvar</button>
-                    <button class="btn btn-primary" id="qd-novo-c" onclick="qdNovo('c')">+ Círculo</button>
-                    <button class="btn btn-primary" id="qd-novo-r" onclick="qdNovo('r')">+ Retângulo</button>
                     <button class="btn btn-ghost" id="qd-ver" onclick="qdVerTudo()" aria-pressed="false">Ver tudo</button>
+                    <button class="btn btn-ghost" onclick="qdBuscar(true)">🔄 Atualizar</button>
+                    <a class="btn btn-primary" href="https://engmarcoandrade.github.io/marantanagenda/" target="_blank" rel="noopener" style="text-decoration:none;">Abrir a Agenda</a>
                 </div>
             </div>
-            <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">Quanto maior a forma, mais relevante a ação. Arraste para mover e puxe o canto ⤡ para mudar o tamanho. O quadro não é do mês: continua igual quando você encerra.</p>
-            <div class="qd-barra" id="qd-barra">
-                <input id="qd-texto" type="text" maxlength="160" autocomplete="off" aria-label="Texto da ação" placeholder="Crie ou toque em uma forma para escrever" oninput="qdTexto(this.value)" onkeydown="if(event.key==='Enter'||event.key==='Escape'){this.blur();if(event.key==='Enter')qdSelecionar(null);}" disabled>
-                <button class="btn btn-ghost" data-qd onclick="qdTamanho(1/1.2)" disabled>− Menor</button>
-                <button class="btn btn-ghost" data-qd onclick="qdTamanho(1.2)" disabled>+ Maior</button>
-                <button class="btn btn-ghost" data-qd id="qd-forma" onclick="qdForma()" disabled>Trocar forma</button>
-                <button class="btn btn-ghost" data-qd id="qd-ok" onclick="qdFeito()" disabled>✓ Feito</button>
-                <button class="btn btn-danger" data-qd onclick="qdExcluir()" disabled>× Excluir</button>
+            <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">Para criar, mudar ou marcar como feito, use a aba Quadro da Agenda.</p>
+            <div class="qd-barra" id="qd-ligar" style="display:none;">
+                <input id="qd-senha" type="password" autocomplete="off" aria-label="Senha da Agenda" placeholder="Senha da Agenda (só uma vez)" onkeydown="if(event.key==='Enter')qdLigar()">
+                <button class="btn btn-primary" id="qd-ligar-bt" onclick="qdLigar()">Ligar à Agenda</button>
             </div>
-            <div id="qd-area"><div id="qd-folga"></div><div id="qd-tela"></div><div id="qd-vazio">Nenhuma ação no quadro. Use “+ Círculo” ou “+ Retângulo”.</div></div>
+            <div id="qd-area"><div id="qd-folga"></div><div id="qd-tela"></div><div id="qd-vazio"></div></div>
         </div>
     </section>
 
@@ -1666,7 +1658,8 @@ const TABS = [
 //   1.36.0 (30/12/2026) Dashboard: fluxo dia a dia, calendário do mês, quadro de aluguéis e linha de 12 meses (as análises
 //                       antigas ficam em "Mais análises"); régua para escurecer a tela; botão 🎤 com comandos de voz
 //                       (quitar, receber, abrir aba, saldo), sempre com confirmação antes de gravar.
-const APP_VERSAO = '1.36.0';
+//   1.37.0 (30/12/2026) O Quadro de ações mudou para a Agenda; em Anotações ficou só para consulta, lido de lá.
+const APP_VERSAO = '1.37.0';
 const APP_VERSAO_DATA = '30/12/2026';
 document.querySelectorAll('[data-versao]').forEach(el => {
     el.textContent = el.dataset.versao === 'longa'
@@ -2026,100 +2019,76 @@ async function salvarNota(silencioso){
 }
 
 // ══════════════════════════════════════════════════════
-//  QUADRO DE AÇÕES  (v1.32.0)
-//  Brainstorm com círculos e retângulos; tamanho = relevância.
-//  Um registro só: {id:'quadro', type:'quadro', baseMonthKey:'global',
-//  itens:[{id, f:'c'|'r', x, y, w, h, t, ok}]}. Fora de totais e do encerramento.
-//  Grava sozinho 1,5 s depois da última mudança, pelo mesmo commit() protegido.
-//  Se a gravação falhar, o quadro continua na tela como "não salvo".
+//  QUADRO DE AÇÕES  (v1.32.0; só consulta desde a v1.37.0)
+//  O quadro mora na planilha da Agenda. Aqui ele é lido e desenhado; nada é gravado.
+//  Leitura com uma chave própria (config.agendaChave), que só abre o quadro. Ela é pedida
+//  à Agenda uma vez, com a senha de lá; a senha não fica guardada.
+//  O registro antigo type:'quadro' continua na planilha do CGG, parado, como cópia.
 // ══════════════════════════════════════════════════════
-const QD_MIN = 64, QD_MAX = 640, QD_LIM_JSON = 45000;
-const qd = { itens: [], sel: null, sujo: false, ver: 0, timer: null, salvando: false, falhou: false, arrasto: null, tudo: false, escala: 1 };
-const qdRo = () => !dataLoaded || vendoFechado();
-const qdItem = () => qd.itens.find(i => i.id === qd.sel);
-const qdLim = (v, a, b) => Math.round(Math.max(a, Math.min(b, v)));
+const AGENDA_URL = 'https://script.google.com/macros/s/AKfycbye8qGonirGWCaWTLxAzI67YRZyk4q9td-AXJ945qPFcDB9H0wzeIUUbE0uZPDIM3809A/exec';
+const qd = { itens: [], lido: '', em: 0, buscando: false, erro: '', ligar: false, tudo: false, escala: 1 };
 
-function qdStatus(){
-    const s = $('qd-status'); if (!s) return;
-    s.textContent = !dataLoaded ? '' : vendoFechado() ? '🔒 mês fechado: somente leitura'
-        : qd.salvando ? 'salvando…' : qd.falhou ? '● NÃO SALVO' : qd.sujo ? '● alterações não salvas' : qd.itens.length ? '✓ salvo' : '';
-    $('qd-tentar').style.display = qd.falhou && !qd.salvando ? '' : 'none';
+async function agendaPedir(corpo){
+    let r;
+    try { r = await fetch(AGENDA_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(corpo) }); }
+    catch(e) { throw new Error('A Agenda não respondeu. Confira a internet.'); }
+    if (!r.ok) throw new Error('A Agenda não respondeu.');
+    let j; try { j = await r.json(); } catch(e) { throw new Error('A Agenda respondeu com erro.'); }
+    if (!j.ok) { const e = new Error(j.erro || 'Erro na Agenda.'); e.code = j.erro; throw e; }
+    return j.dados;
 }
-function qdMudou(){
-    qd.sujo = true; qd.falhou = false; qd.ver++;
-    qdDesenhar(); qdAgendar();
-}
-function qdAgendar(){ clearTimeout(qd.timer); qd.timer = setTimeout(qdSalvar, 1500); }
-async function qdSalvar(){
-    clearTimeout(qd.timer);
-    if (!qd.sujo) return true;
-    if (qd.salvando || qd.arrasto) { qdAgendar(); return false; }
-    if (qdRo()) { qd.falhou = true; qdStatus(); return false; }
-    const ver = qd.ver, itens = JSON.parse(JSON.stringify(qd.itens));
-    qd.salvando = true; qdStatus();
-    let ok = false;
+async function qdBuscar(forcar){
+    if (!dataLoaded || qd.buscando || (!forcar && Date.now() - qd.em < 60000)) return;
+    qd.buscando = true; qdStatus();
     try {
-        ok = await commit(d => {
-            const n = d.findIndex(i => i.type === 'quadro');
-            if (!itens.length) { if (n > -1) d.splice(n, 1); return; }
-            if (n > -1) d[n].itens = itens;
-            else d.push({ id: 'quadro', type: 'quadro', baseMonthKey: 'global', description: 'Quadro de ações', itens });
-        });
-    } finally { qd.salvando = false; }
-    if (ok && ver === qd.ver) { qd.sujo = false; qd.falhou = false; }
-    else if (ok) qdAgendar();            // mudou durante a gravação: grava de novo
-    else qd.falhou = true;
-    qdStatus();
-    return ok && !qd.sujo;
-}
-// Grava o que estiver pendente agora (troca de mês, encerrar, sair)
-async function qdDescarregar(){
-    for (let n = 0; n < 4 && qd.sujo && !qd.falhou; n++) {
-        if (qd.salvando) await commitQueue.then(() => new Promise(r => setTimeout(r, 50)));
-        else await qdSalvar();
+        const d = await agendaPedir({ acao: 'lerQuadro', chave: (cfgGet() || {}).agendaChave || '' });
+        qd.itens = (d.quadro || []).map(f => ({ id: f.id, f: f.forma, x: f.x, y: f.y, w: f.largura, h: f.altura, t: f.texto, ok: f.feito }));
+        qd.lido = String(d.lidoEm || '').slice(11, 16); qd.em = Date.now(); qd.erro = ''; qd.ligar = false;
+    } catch(e) {
+        qd.ligar = e.code === 'CHAVE';
+        qd.erro = qd.ligar ? 'Digite a senha da Agenda para ver o quadro.' : e.message;
+        if (qd.ligar) qd.itens = [];
     }
-}
-function renderQuadro(){
-    if (!$('qd-tela') || qd.arrasto) return;
-    if (!qd.sujo) {                       // nunca troca o que ainda não foi salvo
-        const reg = financialData.find(i => i.type === 'quadro');
-        qd.itens = (reg && Array.isArray(reg.itens) ? reg.itens : []).filter(i => i && i.id).map(i => {
-            const w = qdLim(Number(i.w) || 140, QD_MIN, QD_MAX);
-            return { id: String(i.id), f: i.f === 'r' ? 'r' : 'c', x: Math.max(0, Math.round(Number(i.x) || 0)), y: Math.max(0, Math.round(Number(i.y) || 0)),
-                w, h: i.f === 'r' ? qdLim(Number(i.h) || 90, QD_MIN, QD_MAX) : w, t: String(i.t || ''), ok: !!i.ok };
-        });
-    }
-    if (qd.sel && (!qdItem() || qdRo())) qd.sel = null;
+    qd.buscando = false;
     qdDesenhar();
 }
+let _qdLigando = false;
+async function qdLigar(){
+    const senha = $('qd-senha').value; if (!senha || _qdLigando) return;
+    _qdLigando = true; $('qd-ligar-bt').disabled = true;
+    try {
+        const d = await agendaPedir({ acao: 'chaveQuadro', senha });
+        $('qd-senha').value = '';
+        if (await commit(l => { let c = l.find(i => i.type === 'config'); if (!c) l.push(c = { id: 'config', type: 'config' }); c.agendaChave = d.chave; })) { toast('Ligado à Agenda.', 'success'); await qdBuscar(true); }
+    } catch(e) { toast(e.code === 'SENHA' ? 'Senha da Agenda incorreta.' : e.message, 'error', 6000); }
+    finally { _qdLigando = false; $('qd-ligar-bt').disabled = false; }
+}
+function qdStatus(){ $('qd-status').textContent = qd.buscando ? 'lendo a Agenda…' : qd.erro ? '● ' + (qd.itens.length ? 'não atualizou' : 'sem leitura') : qd.lido ? `✓ lido às ${qd.lido}` : ''; }
+function renderQuadro(){ if ($('Notas').classList.contains('active')) { qdDesenhar(); qdBuscar(false); } }
 function qdDesenhar(){
-    const tela = $('qd-tela'); if (!tela) return;
-    const ro = qdRo(), vivos = new Set(qd.itens.map(i => i.id));
-    $('qd-card').classList.toggle('qd-ro', ro);
+    const tela = $('qd-tela'), vivos = new Set(qd.itens.map(i => i.id));
     [...tela.children].forEach(el => { if (!vivos.has(el.dataset.id)) el.remove(); });
     const els = new Map([...tela.children].map(el => [el.dataset.id, el]));
     qd.itens.forEach(it => {
         let el = els.get(it.id);
-        if (!el) {
-            el = document.createElement('div');
-            el.dataset.id = it.id; el.tabIndex = 0; el.setAttribute('role', 'button');
-            el.innerHTML = '<span class="qd-txt"></span><span class="qd-alca" aria-hidden="true">⤡</span>';
-            tela.appendChild(el);
-        }
+        if (!el) { el = document.createElement('div'); el.dataset.id = it.id; el.setAttribute('role', 'img'); el.innerHTML = '<span class="qd-txt"></span>'; tela.appendChild(el); }
         qdPintar(el, it);
     });
     $('qd-vazio').style.display = qd.itens.length ? 'none' : '';
-    qdMedidas(); qdBarra(ro); qdStatus();
+    $('qd-vazio').textContent = qd.erro || (qd.em ? 'Nenhuma ação no quadro da Agenda.' : 'Lendo a Agenda…');
+    $('qd-ligar').style.display = qd.ligar ? '' : 'none';
+    const v = $('qd-ver'); v.textContent = qd.tudo ? 'Tamanho real' : 'Ver tudo'; v.setAttribute('aria-pressed', String(qd.tudo));
+    qdMedidas(); qdStatus();
 }
 function qdPintar(el, it){
-    el.className = `qd-item ${it.f}${it.ok ? ' ok' : ''}${it.id === qd.sel ? ' sel' : ''}`;
+    el.className = `qd-item ${it.f}${it.ok ? ' ok' : ''}`;
     el.style.left = it.x + 'px'; el.style.top = it.y + 'px'; el.style.width = it.w + 'px'; el.style.height = it.h + 'px';
     el.setAttribute('aria-label', `${it.f === 'c' ? 'Círculo' : 'Retângulo'}: ${it.t || 'sem texto'}${it.ok ? ' (feito)' : ''}`);
     qdAjustarLetra(el, it);
 }
 // A letra cresce e diminui junto com a forma, até caber inteira
 function qdAjustarLetra(el, it){
-    const sp = el.firstElementChild, txt = it.t ? (it.ok ? '✓ ' : '') + it.t : 'escreva a ação';
+    const sp = el.firstElementChild, txt = it.t ? (it.ok ? '✓ ' : '') + it.t : '(sem texto)';
     if (!el.offsetWidth) return;                                   // aba oculta: mede ao abrir
     const chave = `${it.f}|${it.w}|${it.h}|${txt}`;
     if (el._qd === chave) return;
@@ -2144,104 +2113,8 @@ function qdMedidas(){
     a.style.overflow = qd.tudo ? 'hidden' : 'auto';
     if (qd.tudo) { a.scrollLeft = 0; a.scrollTop = 0; }
 }
-function qdBarra(ro){
-    const it = qdItem(), inp = $('qd-texto');
-    document.querySelectorAll('#qd-barra [data-qd]').forEach(b => b.disabled = ro || !it);
-    $('qd-novo-c').disabled = $('qd-novo-r').disabled = ro;
-    inp.disabled = ro || !it;
-    if (!it) inp.value = ''; else if (inp.value !== it.t) inp.value = it.t;
-    inp.placeholder = it ? 'O que precisa ser feito?' : 'Crie ou toque em uma forma para escrever';
-    $('qd-ok').textContent = it && it.ok ? '↺ Reabrir' : '✓ Feito';
-    $('qd-forma').textContent = it && it.f === 'c' ? 'Virar retângulo' : it ? 'Virar círculo' : 'Trocar forma';
-    const v = $('qd-ver'); v.textContent = qd.tudo ? 'Tamanho real' : 'Ver tudo'; v.setAttribute('aria-pressed', String(qd.tudo));
-}
-function qdSelecionar(id){ if (id && qdRo()) return; qd.sel = id; qdDesenhar(); }
 function qdVerTudo(){ qd.tudo = !qd.tudo; qdDesenhar(); }
-// Primeiro espaço livre na parte visível; se não houver, desce
-function qdLugar(w, h){
-    const a = $('qd-area'), e = qd.escala, x0 = Math.round(a.scrollLeft / e) + 16, y0 = Math.round(a.scrollTop / e) + 16;
-    const larg = Math.max(w + 1, a.clientWidth / e - 32);
-    for (let y = y0; y < y0 + 20000; y += 20)
-        for (let x = x0; x + w <= x0 + larg; x += 20)
-            if (!qd.itens.some(i => x < i.x + i.w + 12 && x + w + 12 > i.x && y < i.y + i.h + 12 && y + h + 12 > i.y)) return { x, y };
-    return { x: x0, y: y0 };
-}
-function qdNovo(f){
-    if (!dataLoaded) return toast('Aguarde os dados do Sheets carregarem.', 'error');
-    if (qdRo()) return;
-    if (JSON.stringify(qd.itens).length > QD_LIM_JSON) return toast('O quadro está cheio. Exclua ações já feitas para criar outras.', 'error', 6000);
-    const w = f === 'c' ? 140 : 190, h = f === 'c' ? 140 : 96, p = qdLugar(w, h);
-    const it = { id: 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), f, x: p.x, y: p.y, w, h, t: '', ok: false };
-    qd.itens.push(it); qd.sel = it.id;
-    qdMudou();
-    const a = $('qd-area'), e = qd.escala;
-    if ((it.y + h) * e > a.scrollTop + a.clientHeight) a.scrollTop = (it.y + h) * e - a.clientHeight + 20;
-    $('qd-texto').focus({ preventScroll: true });
-}
-function qdTexto(v){ const it = qdItem(); if (!it || qdRo()) return; it.t = v; qdMudou(); }
-function qdTamanho(k){
-    const it = qdItem(); if (!it || qdRo()) return;
-    const w = qdLim(it.w * k, QD_MIN, QD_MAX), h = it.f === 'c' ? w : qdLim(it.h * k, QD_MIN, QD_MAX);
-    if (w === it.w && h === it.h) return;
-    it.x = Math.max(0, Math.round(it.x + (it.w - w) / 2)); it.y = Math.max(0, Math.round(it.y + (it.h - h) / 2));
-    it.w = w; it.h = h; qdMudou();
-}
-function qdForma(){
-    const it = qdItem(); if (!it || qdRo()) return;
-    if (it.f === 'c') { it.f = 'r'; it.h = qdLim(it.w * .62, QD_MIN, QD_MAX); } else { it.f = 'c'; it.h = it.w; }
-    qdMudou();
-}
-function qdFeito(){ const it = qdItem(); if (!it || qdRo()) return; it.ok = !it.ok; qdMudou(); }
-function qdExcluir(){
-    const it = qdItem(); if (!it || qdRo()) return;
-    if (it.t && !confirm(`Excluir "${it.t}" do quadro?`)) return;
-    qd.itens = qd.itens.filter(i => i !== it); qd.sel = null; qdMudou();
-}
-(function qdEventos(){
-    const area = $('qd-area'), tela = $('qd-tela');
-    let moveu = false, jaSel = false;
-    area.addEventListener('pointerdown', e => {
-        moveu = false; jaSel = false;
-        const el = e.target.closest('.qd-item');
-        if (!el) { if (e.target === tela || e.target === area) qdSelecionar(null); return; }
-        if (qdRo() || e.button > 0 || qd.arrasto) return;
-        const it = qd.itens.find(i => i.id === el.dataset.id); if (!it) return;
-        jaSel = qd.sel === it.id;
-        const r = tela.getBoundingClientRect().width / tela.offsetWidth || 1;    // zoom da letra × Ver tudo
-        qd.arrasto = { pid: e.pointerId, el, it, r, mx: e.clientX, my: e.clientY, o: { ...it }, alca: !!e.target.closest('.qd-alca') };
-        try { el.setPointerCapture(e.pointerId); } catch (_) {}
-        if (!jaSel) { qd.sel = it.id; qdDesenhar(); }
-    });
-    area.addEventListener('pointermove', e => {
-        const a = qd.arrasto; if (!a || e.pointerId !== a.pid) return;
-        const dx = (e.clientX - a.mx) / a.r, dy = (e.clientY - a.my) / a.r;
-        if (!moveu && Math.hypot(dx, dy) < 5) return;
-        moveu = true;
-        if (a.alca) {
-            if (a.it.f === 'c') a.it.w = a.it.h = qdLim(a.o.w + (dx + dy) / 2, QD_MIN, QD_MAX);
-            else { a.it.w = qdLim(a.o.w + dx, QD_MIN, QD_MAX); a.it.h = qdLim(a.o.h + dy, QD_MIN, QD_MAX); }
-        } else { a.it.x = qdLim(a.o.x + dx, 0, 6000); a.it.y = qdLim(a.o.y + dy, 0, 6000); }
-        qdPintar(a.el, a.it);
-    });
-    const fim = e => {
-        const a = qd.arrasto; if (!a || e.pointerId !== a.pid) return;
-        qd.arrasto = null;
-        if (moveu) qdMudou(); else renderQuadro();
-    };
-    area.addEventListener('pointerup', fim);
-    area.addEventListener('pointercancel', fim);
-    // Tocar de novo na forma já selecionada leva ao texto
-    area.addEventListener('click', e => { if (e.target.closest('.qd-item') && jaSel && !moveu && !qdRo()) $('qd-texto').focus({ preventScroll: true }); });
-    area.addEventListener('keydown', e => {
-        const el = e.target.closest('.qd-item'); if (!el || qdRo()) return;
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); qdSelecionar(el.dataset.id); $('qd-texto').focus({ preventScroll: true }); return; }
-        if (e.key === 'Delete') { e.preventDefault(); qdSelecionar(el.dataset.id); qdExcluir(); return; }
-        const d = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[e.key]; if (!d) return;
-        e.preventDefault(); qd.sel = el.dataset.id; const it = qdItem(); if (!it) return;
-        it.x = Math.max(0, it.x + d[0]); it.y = Math.max(0, it.y + d[1]); qdMudou();
-    });
-    window.addEventListener('resize', () => { if (area.clientWidth) qdMedidas(); });
-})();
+window.addEventListener('resize', () => { if ($('qd-area').clientWidth) qdMedidas(); });
 
 // ══════════════════════════════════════════════════════
 //  VENCIMENTO
@@ -2616,10 +2489,9 @@ async function sairSeguro(){
     try {
         document.activeElement?.blur?.();
         if (notaAlterada) await salvarNota(true);
-        if (qd.sujo) await qdDescarregar();
         await commitQueue;
     } finally { _saindo = false; }
-    if (notaAlterada || qd.sujo) return toast('Há alterações não salvas. Entre de novo para conferir.', 'error', 8000);
+    if (notaAlterada) return toast('Há alterações não salvas. Entre de novo para conferir.', 'error', 8000);
     if (!$('login-screen').classList.contains('hidden')) location.replace('https://www.google.com.br/');
 }
 // Manda a senha nova ao script e confirma lendo com a chave nova
@@ -6095,7 +5967,6 @@ async function irMes(dir){
     if (!alvo) return;
     if (notaAlterada) await salvarNota(true);
     if (notaAlterada) return toast('A anotação não foi salva: fique neste mês e toque em Salvar.', 'error', 7000);
-    if (qd.sujo) await qdDescarregar();
     irParaMes(alvo);
 }
 function irParaMes(mk){
@@ -6272,7 +6143,6 @@ async function encerrarMes(){
     if (notaAlterada) await salvarNota(true);
     if (notaAlterada) return toast('A anotação não foi salva: salve antes de encerrar o mês.', 'error', 7000);
     encerrando = true;
-    if (qd.sujo) await qdDescarregar();
     const [py, pm] = prox.split('-').map(Number);
     const anterior = currentDate;
     currentDate = new Date(py, pm, 1);
@@ -6334,7 +6204,7 @@ function setFilter(type,f){
     updateView();
 }
 window.addEventListener('beforeunload', e => {
-    if (notaAlterada || qd.sujo) { e.preventDefault(); e.returnValue = ''; }
+    if (notaAlterada) { e.preventDefault(); e.returnValue = ''; }
 });
 
 function toggleGrouping(type){
@@ -6430,7 +6300,7 @@ async function forceSave() {
     if (ok) toast('Dados gravados com sucesso no Sheets!', 'success');
 }
 
-function exportExcel() {
+async function exportExcel() {
     if (sigiloBloqueado()) { pedirSigilo('excel'); return; }   // a planilha leva Dívidas e Patrimônio
     if (!financialData.length) return toast('Nenhum dado para exportar.', 'error');
 
@@ -6547,8 +6417,9 @@ function exportExcel() {
     }
 
     // ── Aba Quadro de ações (da maior para a menor) ──
-    const quadro = financialData.find(i => i.type === 'quadro');
-    if (quadro && (quadro.itens || []).length) {
+    if (!qd.em) await qdBuscar(true);
+    const quadro = { itens: qd.itens };                    // v1.37.0: vem da Agenda
+    if (quadro.itens.length) {
         const wsQ = XLSX.utils.aoa_to_sheet([['Ordem', 'Ação', 'Situação', 'Forma'],
             ...quadro.itens.slice().sort((a, b) => b.w * b.h * (b.f === 'c' ? Math.PI / 4 : 1) - a.w * a.h * (a.f === 'c' ? Math.PI / 4 : 1))
                 .map((i, n) => [n + 1, i.t || '(sem texto)', i.ok ? 'Feito' : 'A fazer', i.f === 'c' ? 'Círculo' : 'Retângulo'])]);
@@ -6617,7 +6488,7 @@ function importBackup(e){
                     cfg.dailyRate = r2(Number(p.metaDiaria));
                 }
             });
-            if (ok) { clearTimeout(qd.timer); qd.sujo = qd.falhou = false; qd.sel = null; renderQuadro(); aplicarConfigDoSheets(); toast('Backup restaurado.','success'); }
+            if (ok) { qd.em = 0; renderQuadro(); aplicarConfigDoSheets(); toast('Backup restaurado.','success'); }
         }catch{toast('Erro ao ler arquivo.','error');}
         e.target.value='';
     };
