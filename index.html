@@ -1056,6 +1056,37 @@ body[data-estilo="grafite"] nav button.tab-link.active{ border-bottom-color:var(
   }
   #fab-lancar.hidden { display: none !important; }
 }
+/* ══ Topo compacto (v1.39.0): título, mês e botões em uma linha; caixa de lançamento vira botão ══ */
+.icon-btn.fonte{align-items:center}
+.form-card.min{display:none}
+.toolbar{justify-content:flex-start;gap:8px 10px;margin-bottom:10px}
+.btn-lancar{padding:6px 14px;font-size:13.5px}
+body.mes-fechado .btn-lancar{display:none!important}
+@media (min-width:721px){
+  html{scroll-padding-top:84px}
+  .header-inner{padding:6px 24px;gap:10px;flex-wrap:nowrap}
+  .header-brand{min-width:0;gap:8px}
+  .header-brand h1{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .header-brand .ver-badge,.status-pill{flex:none;white-space:nowrap;font-size:11px;padding:2px 8px}
+  .header-actions{gap:5px;flex:none;flex-wrap:nowrap}
+  .month-nav{padding:0 6px;gap:4px;height:32px;border-radius:8px;white-space:nowrap}
+  body:not(.mes-fechado) .mes-rotulo{display:none}
+  .icon-btn{width:32px;height:32px;font-size:14px;border-radius:8px}
+  nav button.tab-link{padding:5px 10px 4px}
+  main{padding-top:12px}
+  .toolbar .btn-lancar,.toolbar .filter-btn{padding:5px 11px;line-height:1.4}
+  .summary-strip{padding:5px 14px;gap:4px 16px;box-shadow:none}
+  .form-card{padding:12px 18px 14px!important;margin-bottom:10px}
+  .form-card-head{margin-bottom:8px}
+}
+@media (max-width:720px){
+  .header-inner{padding:7px 12px;gap:6px}
+  .header-actions{flex-wrap:nowrap;gap:5px}
+  .month-nav{min-width:0;padding:5px 4px;gap:2px}
+  #current-month{white-space:nowrap;font-size:12px;padding:2px 0}
+  .icon-btn{width:38px;height:38px}
+  .btn-lancar{display:none!important}   /* no celular o botão ＋ flutuante já faz isso */
+}
     </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
@@ -1688,7 +1719,9 @@ const TABS = [
 //   1.38.0 (30/12/2026) Despesas/Receitas: botão 💬 no fim da linha para uma observação de até 50 caracteres,
 //                       que aparece embaixo da descrição e vai para o Excel.
 //   1.38.1 (02/01/2027) Observação da linha em letra menor (de 12 para 10), para não disputar com o lançamento.
-const APP_VERSAO = '1.38.1';
+//   1.39.0 (02/01/2027) Topo mais baixo: título, mês e botões em uma linha só; a caixa de lançamento recolhida
+//                       vira o botão "＋ Lançar" junto dos totais, e a lista começa mais acima.
+const APP_VERSAO = '1.39.0';
 const APP_VERSAO_DATA = '02/01/2027';
 document.querySelectorAll('[data-versao]').forEach(el => {
     el.textContent = el.dataset.versao === 'longa'
@@ -3827,6 +3860,7 @@ function ccSecaoHTML(k){
         </div>
         <div id="cc-corpo-${k}">
             <div class="toolbar">
+                <button type="button" class="btn btn-primary btn-lancar" id="btn-lancar-${k}" style="display:none;" onclick="minForm('${k}')" title="Abrir a caixa de lançamento">＋ Lançar</button>
                 <div class="summary-strip cc-sum" id="cc-sum-${k}"></div>
                 <div class="filter-group">${c.filtros.map(([v, t]) => `<button id="cc-f-${k}-${v}" class="filter-btn${v === 'all' ? ' active' : ''}" onclick="ccSetFiltro('${k}','${v}')">${t}</button>`).join('')}</div>
             </div>
@@ -5893,6 +5927,7 @@ function minForm(type, recolher, silencioso){
 function rotuloMin(type){
     const card = $(`form-card-${type}`), b = $(`btn-min-${type}`); if (!card || !b) return;
     const min = card.classList.contains('min');
+    const bl = $(`btn-lancar-${type}`); if (bl) bl.style.display = min ? '' : 'none';
     { b.textContent = min ? '▾ Abrir' : '▴ Recolher'; b.setAttribute('aria-expanded', String(!min)); b.title = min ? 'Abrir a caixa de lançamento' : 'Recolher a caixa de lançamento'; }
 }
 function aplicarFormMin(){ TABS.forEach(t => minForm(t.type, !!appFormMin[t.type], true)); minForm('patrimonio', !!appFormMin.patrimonio, true); minForm('divida', !!appFormMin.divida, true); }
@@ -5922,6 +5957,7 @@ function renderTabs() {
                 </form>
             </div>
             <div class="toolbar">
+                <button type="button" class="btn btn-primary btn-lancar" id="btn-lancar-${tab.type}" style="display:none;" onclick="minForm('${tab.type}')" title="Abrir a caixa de lançamento">＋ ${tab.title}</button>
                 <div class="summary-strip">
                     <span>Total: <strong id="sum-total-${tab.type}">R$ 0,00</strong></span>
                     <span>Pago/Rec: <strong id="sum-pago-${tab.type}" class="c-success">R$ 0,00</strong></span>
